@@ -212,23 +212,32 @@ html, body {
 }
 
 .brand-header {
+  position: relative;
+  overflow: hidden;
   text-align: center;
-  padding: 20px 18px 16px;
+  padding: 58px 18px 20px;
+  background-color: #0d1117;
+  background-image:
+    linear-gradient(180deg, rgba(9, 12, 16, 0.25) 0%, rgba(9, 12, 16, 0.55) 55%, rgba(12, 16, 22, 0.96) 100%),
+    url('../assets/banner.jpg');
+  background-size: cover;
+  background-position: center 32%;
 }
 
 .brand-title {
-  font-size: 34px;
+  font-size: 36px;
   font-weight: 900;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.16em;
   color: var(--gold-hi);
-  text-shadow: 3px 3px 0 #4d1216, -1px -1px 0 #1f1406;
+  text-shadow: 0 3px 12px rgba(0, 0, 0, 0.9), 3px 3px 0 #4d1216;
   margin-bottom: 6px;
 }
 
 .brand-sub {
   font-size: 13px;
-  color: var(--text-dim);
+  color: #cfdbe6;
   letter-spacing: 0.08em;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
 }
 
 .conn-status {
