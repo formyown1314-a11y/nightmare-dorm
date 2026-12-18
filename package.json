@@ -1,0 +1,16 @@
+{
+  "name": "nightmare-dorm",
+  "version": "1.0.0",
+  "description": "熄灯宿舍 - 暗黑像素风实时网页联机非对称塔防游戏（猛鬼宿舍/躺平发育真联机版）",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
