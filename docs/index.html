@@ -1,0 +1,1769 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>熄灯宿舍 · 暗黑像素即点即玩版</title>
+  <style>
+    :root {
+      --bg-void: #090c10;
+      --bg-panel: #141a21;
+      --bg-panel-alt: #1b232c;
+      --bg-input: #0e1318;
+      --border-hi: #303d4a;
+      --border-lo: #06080b;
+      --border-mid: #232d37;
+      --text-main: #e3eaf0;
+      --text-dim: #8a99a8;
+      --text-muted: #5a6875;
+      --gold: #e8a838;
+      --gold-hi: #ffd166;
+      --energy: #38d9c0;
+      --energy-hi: #7ef2e2;
+      --danger: #d9383a;
+      --danger-hi: #ff5c5c;
+      --safe: #43b572;
+      --safe-hi: #63e69e;
+      --font-pixel: "Courier New", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg-void); color: var(--text-main);
+      font-family: var(--font-pixel); font-size: 14px; line-height: 1.45;
+    }
+    .scanline-bg {
+      background-color: var(--bg-void);
+      background-image:
+        radial-gradient(circle at 50% 20%, rgba(45, 58, 66, 0.25) 0%, rgba(9, 12, 16, 0.96) 72%),
+        repeating-linear-gradient(0deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 1px, transparent 1px, transparent 3px);
+    }
+    .px-panel {
+      background: var(--bg-panel);
+      border-top: 2px solid var(--border-hi);
+      border-left: 2px solid var(--border-hi);
+      border-right: 2px solid var(--border-lo);
+      border-bottom: 2px solid var(--border-lo);
+      box-shadow: 0 6px 0 rgba(0,0,0,0.45), inset 0 0 0 1px var(--border-mid);
+    }
+    .px-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 9px 14px; font-family: var(--font-pixel); font-weight: 700; font-size: 13px;
+      letter-spacing: 0.04em; color: var(--text-main); background: #232d38;
+      border-top: 2px solid #3c4c5e; border-left: 2px solid #3c4c5e;
+      border-right: 2px solid #0b0f14; border-bottom: 2px solid #0b0f14;
+      cursor: pointer; transition: background 0.1s, transform 0.06s;
+    }
+    .px-btn:hover:not(:disabled) { background: #2d3a48; }
+    .px-btn:active:not(:disabled) { transform: translateY(2px); }
+    .px-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .px-btn-gold { background: #9c6b1c; color: #fff8e6; border-top-color: #e8a838; border-left-color: #e8a838; border-right-color: #4f3409; border-bottom-color: #4f3409; }
+    .px-btn-gold:hover:not(:disabled) { background: #b57e22; }
+    .px-btn-danger { background: #8f2225; color: #fff2f2; border-top-color: #d9484b; border-left-color: #d9484b; border-right-color: #470e10; border-bottom-color: #470e10; }
+    .px-btn-danger:hover:not(:disabled) { background: #ab292d; }
+    .px-btn-safe { background: #226b42; color: #efffef; border-top-color: #46b576; border-left-color: #46b576; border-right-color: #103821; border-bottom-color: #103821; }
+    .px-btn-safe:hover:not(:disabled) { background: #2b8251; }
+    .px-btn-cyan { background: #1a665e; color: #e8fffc; border-top-color: #38d9c0; border-left-color: #38d9c0; border-right-color: #0c332f; border-bottom-color: #0c332f; }
+    .px-btn-cyan:hover:not(:disabled) { background: #227d73; }
+    .px-btn-sm { padding: 5px 10px; font-size: 12px; }
+    .px-input {
+      width: 100%; padding: 9px 11px; font-family: var(--font-pixel); font-size: 14px;
+      color: var(--text-main); background: var(--bg-input);
+      border-top: 2px solid #05070a; border-left: 2px solid #05070a;
+      border-right: 2px solid #2b3642; border-bottom: 2px solid #2b3642;
+      outline: none; user-select: text;
+    }
+    .px-input:focus { border-color: var(--gold); }
+    .screen { position: fixed; inset: 0; display: none; }
+    .screen.active { display: flex; }
+
+    /* HOME */
+    #screen-home { flex-direction: column; align-items: center; justify-content: flex-start; overflow-y: auto; padding: 24px 16px 36px; }
+    .home-shell { width: 100%; max-width: 780px; display: flex; flex-direction: column; gap: 16px; }
+    .brand-header { position: relative; overflow: hidden; text-align: center; padding: 28px 16px 18px; background-color: #0d1117; background-image: linear-gradient(180deg, rgba(9,12,16,0.35) 0%, rgba(9,12,16,0.7) 60%, rgba(12,16,22,0.96) 100%), url("./banner.jpg"); background-size: cover; background-position: center 30%; }
+    .brand-title { font-size: 32px; font-weight: 900; letter-spacing: 0.14em; color: var(--gold-hi); text-shadow: 3px 3px 0 #4d1216; margin-bottom: 6px; }
+    .brand-sub { font-size: 13px; color: var(--text-dim); letter-spacing: 0.06em; }
+    .ready-pill { display: inline-flex; align-items: center; gap: 7px; margin-top: 10px; padding: 4px 10px; font-size: 12px; background: var(--bg-input); border: 1px solid #1d4d3a; color: var(--safe-hi); }
+    .card-block { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+    .section-heading { font-size: 14px; font-weight: 700; color: var(--gold); letter-spacing: 0.06em; padding-bottom: 6px; border-bottom: 2px solid var(--border-mid); display: flex; align-items: center; justify-content: space-between; }
+    .mode-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .mode-card { padding: 12px; background: var(--bg-input); border: 2px solid var(--border-mid); cursor: pointer; text-align: left; display: flex; flex-direction: column; gap: 6px; color: var(--text-main); font-family: var(--font-pixel); }
+    .mode-card:hover { background: #141c24; border-color: var(--gold); }
+    .mode-card.danger-card:hover { border-color: var(--danger-hi); background: #211316; }
+    .mode-card-title { font-size: 14px; font-weight: 700; }
+    .mode-card-desc { font-size: 12px; color: var(--text-dim); line-height: 1.4; }
+    .quick-guide { padding: 12px 16px; font-size: 12px; color: var(--text-dim); display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .quick-guide strong { color: var(--text-main); display: block; margin-bottom: 3px; }
+
+    /* GAME */
+    #screen-game { flex-direction: column; background: #090c10; }
+    .game-topbar { height: 46px; padding: 0 12px; background: var(--bg-panel); border-bottom: 2px solid var(--border-lo); display: flex; align-items: center; justify-content: space-between; gap: 10px; z-index: 20; flex-shrink: 0; }
+    .topbar-group { display: flex; align-items: center; gap: 10px; }
+    .phase-pill { padding: 4px 10px; font-size: 12px; font-weight: 700; background: #1d2630; border: 1px solid var(--border-hi); color: var(--gold-hi); }
+    .phase-pill.danger { background: #3d1418; border-color: var(--danger); color: #ffb3b5; }
+    .hunter-hud-bar { display: flex; align-items: center; gap: 8px; background: var(--bg-input); padding: 4px 10px; border: 1px solid #4d1c21; }
+    .hp-track { width: 110px; height: 10px; background: #1c1215; border: 1px solid #592026; overflow: hidden; }
+    .hp-fill { height: 100%; background: var(--danger-hi); transition: width 0.12s linear; }
+    .canvas-stage { position: relative; flex: 1; overflow: hidden; background: #090c10; }
+    #game-canvas { display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
+    .toast-stack { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; z-index: 30; }
+    .toast-msg { padding: 6px 14px; background: rgba(16,21,28,0.92); border: 2px solid var(--gold); color: var(--gold-hi); font-size: 13px; font-weight: 700; white-space: nowrap; box-shadow: 0 4px 0 rgba(0,0,0,0.5); }
+    .game-bottombar { min-height: 58px; padding: 6px 12px; background: var(--bg-panel); border-top: 2px solid var(--border-hi); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; z-index: 20; flex-shrink: 0; }
+    .res-strip { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .res-chip { display: flex; align-items: center; gap: 6px; padding: 5px 10px; background: var(--bg-input); border: 2px solid var(--border-mid); font-weight: 700; font-size: 14px; }
+    .res-chip.gold { color: var(--gold-hi); border-color: #5c4215; }
+    .res-chip.energy { color: var(--energy-hi); border-color: #17544d; }
+    .res-chip.role-hunter { color: #ff9c9e; border-color: #6b1d22; }
+    .action-strip { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .build-popover { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); width: min(560px, calc(100% - 20px)); padding: 12px; z-index: 25; display: none; flex-direction: column; gap: 10px; }
+    .build-popover.open { display: flex; }
+    .build-header { display: flex; align-items: center; justify-content: space-between; font-weight: 700; color: var(--gold-hi); border-bottom: 1px solid var(--border-mid); padding-bottom: 6px; }
+    .build-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 8px; }
+    .build-item { display: flex; flex-direction: column; gap: 3px; padding: 8px 9px; background: var(--bg-input); border: 2px solid var(--border-mid); text-align: left; cursor: pointer; color: var(--text-main); font-family: var(--font-pixel); }
+    .build-item:hover:not(:disabled) { border-color: var(--gold); background: #1a2129; }
+    .build-item:disabled { opacity: 0.45; cursor: not-allowed; }
+    .build-item-name { font-size: 13px; font-weight: 700; }
+    .build-item-cost { font-size: 11px; color: var(--gold); }
+    .build-item-cost.energy { color: var(--energy-hi); }
+    .build-item-desc { font-size: 11px; color: var(--text-dim); }
+    .joystick-zone { position: absolute; bottom: 18px; left: 18px; width: 116px; height: 116px; border-radius: 50%; background: rgba(20,26,33,0.55); border: 2px solid rgba(138,153,168,0.4); display: none; z-index: 26; touch-action: none; }
+    .joystick-zone.visible { display: block; }
+    .joystick-knob { position: absolute; top: 50%; left: 50%; width: 44px; height: 44px; margin-left: -22px; margin-top: -22px; border-radius: 50%; background: rgba(232,168,56,0.78); border: 2px solid #fff3cc; pointer-events: none; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(5,7,10,0.82); display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+    .modal-backdrop.open { display: flex; }
+    .result-modal { width: min(520px, 100%); padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+    .result-title { font-size: 26px; font-weight: 900; text-align: center; letter-spacing: 0.1em; }
+    .result-title.win { color: var(--gold-hi); }
+    .result-title.lose { color: var(--danger-hi); }
+    .result-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .result-table th, .result-table td { padding: 6px 8px; border-bottom: 1px solid var(--border-mid); text-align: left; }
+    .result-table th { color: var(--text-dim); }
+    @media (max-width: 720px) {
+      .mode-grid, .quick-guide { grid-template-columns: 1fr; }
+      .brand-title { font-size: 24px; }
+      .hp-track { width: 68px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- HOME SCREEN -->
+  <main id="screen-home" class="screen active scanline-bg">
+    <div class="home-shell">
+      <header class="px-panel brand-header">
+        <canvas id="hero-showcase" width="640" height="92" style="width:100%;max-width:640px;height:92px;display:block;margin:0 auto 8px;border:1px solid #25303b;background:radial-gradient(circle at 50% 60%, #1d2630 0%, #0b0e13 85%);"></canvas>
+        <h1 class="brand-title">熄灯宿舍</h1>
+        <p class="brand-sub">NIGHTMARE DORM · Q版暗黑哥特即点即玩版（双模式体验）</p>
+        <div class="ready-pill">● 离线引擎已就绪 · 点击下方模式立刻开局</div>
+      </header>
+
+      <section class="px-panel card-block">
+        <div class="section-heading">
+          <span>选择身份立刻开局</span>
+          <span style="font-size:11px; color:var(--text-dim);">支持键鼠 / 触屏点击移动</span>
+        </div>
+
+        <div>
+          <label for="input-nickname" style="display:block;font-size:12px;color:var(--text-dim);margin-bottom:5px;">你的昵称</label>
+          <input id="input-nickname" class="px-input" type="text" maxlength="12" value="熬夜王" placeholder="输入昵称">
+        </div>
+
+        <div class="mode-grid">
+          <button id="btn-start-pve-normal" type="button" class="mode-card">
+            <div class="mode-card-title" style="color:var(--gold-hi);">宿友生存 · 标准</div>
+            <div class="mode-card-desc">与 5 名 AI 室友同住，20秒抢房躺平发育，升级床/门/炮台/黑科技击败猎梦者！</div>
+            <span class="px-btn px-btn-gold px-btn-sm" style="margin-top:auto;">进入标准局</span>
+          </button>
+
+          <button id="btn-start-pve-hard" type="button" class="mode-card">
+            <div class="mode-card-title" style="color:var(--energy-hi);">宿友生存 · 噩梦</div>
+            <div class="mode-card-desc">猛鬼血量 +35%、攻击更凶猛，考验极限发育节奏与修门/镇魂符时机！</div>
+            <span class="px-btn px-btn-cyan px-btn-sm" style="margin-top:auto;">挑战噩梦局</span>
+          </button>
+
+          <button id="btn-start-hunter" type="button" class="mode-card danger-card">
+            <div class="mode-card-title" style="color:var(--danger-hi);">猎梦者 · 亲自当鬼</div>
+            <div class="mode-card-desc">1v6 扮演猛鬼！主动挑软柿子拍门升级，释放狂暴[Q]/震慑[E]，四角血阵回血！</div>
+            <span class="px-btn px-btn-danger px-btn-sm" style="margin-top:auto;">化身猎梦者</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="px-panel quick-guide">
+        <div>
+          <strong>1. 20秒熄灯抢房</strong>
+          WASD / 方向键 / 直接点击地图空宿舍床铺，踩上床立即锁门产金币（全员上床自动加速熄灯）。
+        </div>
+        <div>
+          <strong>2. 躺平发育建塔防</strong>
+          点击房间内床、门或空地板：建炮台、游戏机（产闪电）、维修台、取款机、寒冰冰箱、电网荆棘、镇魂符阵。
+        </div>
+        <div>
+          <strong>3. 联机说明</strong>
+          当前为内嵌单机试玩版；完整「好友房间号真联机版」源码与 Docker 部署包已保存在项目目录中，部署到国内云服务器/内网穿透即可和朋友直连！
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- GAME SCREEN -->
+  <section id="screen-game" class="screen">
+    <header class="game-topbar">
+      <div class="topbar-group">
+        <span id="hud-phase" class="phase-pill">熄灯倒计时 20s</span>
+        <span id="hud-alive" style="font-size:12px;color:var(--text-dim);">存活 6/6</span>
+      </div>
+      <div class="hunter-hud-bar">
+        <span id="hud-hunter-lv" style="font-size:12px;font-weight:700;color:#ff8787;">猛鬼 Lv.1</span>
+        <div class="hp-track"><div id="hud-hunter-hp-fill" class="hp-fill" style="width:100%;"></div></div>
+        <span id="hud-hunter-hp-text" style="font-size:11px;color:var(--text-dim);">520/520</span>
+      </div>
+      <div class="topbar-group">
+        <button id="btn-toggle-zoom" class="px-btn px-btn-sm">视角:全局</button>
+        <button id="btn-toggle-mute" class="px-btn px-btn-sm">音效:开</button>
+        <button id="btn-exit-game" class="px-btn px-btn-sm">返回主页</button>
+      </div>
+    </header>
+
+    <div class="canvas-stage">
+      <canvas id="game-canvas"></canvas>
+      <div id="toast-stack" class="toast-stack"></div>
+
+      <div id="build-popover" class="px-panel build-popover">
+        <div class="build-header">
+          <span id="build-title">选择建造</span>
+          <button id="btn-close-build" class="px-btn px-btn-sm">关闭 [Esc]</button>
+        </div>
+        <div id="build-content" class="build-grid"></div>
+      </div>
+
+      <div id="joystick-zone" class="joystick-zone">
+        <div id="joystick-knob" class="joystick-knob"></div>
+      </div>
+    </div>
+
+    <footer class="game-bottombar">
+      <div id="hud-res-strip" class="res-strip"></div>
+
+      <div id="hud-student-actions" class="action-strip">
+        <button id="btn-quick-bed" class="px-btn px-btn-gold px-btn-sm">升级床</button>
+        <button id="btn-quick-door" class="px-btn px-btn-sm">升级门</button>
+        <button id="btn-skill-repair" class="px-btn px-btn-safe px-btn-sm">紧急修门 [R]</button>
+        <button id="btn-skill-sos" class="px-btn px-btn-danger px-btn-sm">求救 [F]</button>
+      </div>
+
+      <div id="hud-hunter-actions" class="action-strip" style="display:none;">
+        <button id="btn-skill-rage" class="px-btn px-btn-danger px-btn-sm">狂暴 [Q]</button>
+        <button id="btn-skill-terror" class="px-btn px-btn-cyan px-btn-sm">震慑禁塔 [E]</button>
+        <span style="font-size:12px;color:var(--text-dim);">WASD/点击地图移动，靠近门自动拍击，四角血阵回血</span>
+      </div>
+    </footer>
+  </section>
+
+  <!-- RESULT MODAL -->
+  <div id="modal-result" class="modal-backdrop">
+    <div class="px-panel result-modal">
+      <div id="result-title" class="result-title win">宿友胜利！</div>
+      <p id="result-reason" style="text-align:center;color:var(--text-dim);font-size:13px;"></p>
+      <table class="result-table">
+        <thead><tr><th>角色</th><th>状态</th><th>输出伤害</th><th>累计金币</th></tr></thead>
+        <tbody id="result-tbody"></tbody>
+      </table>
+      <div style="display:flex;justify-content:center;gap:10px;margin-top:4px;">
+        <button id="btn-rematch" class="px-btn px-btn-gold">再来一局</button>
+        <button id="btn-result-home" class="px-btn">返回主页</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function () {
+  // ================= CONSTANTS =================
+  const C = {
+    TILE_SIZE: 32, MAP_COLS: 32, MAP_ROWS: 22, TICK_RATE: 20, TICK_MS: 50,
+    TILE: { VOID: 0, CORRIDOR: 1, WALL: 2, ROOM_FLOOR: 3, DOOR: 4, BED: 5, HEAL_ALTAR: 6, HUNTER_SPAWN: 7 },
+    PHASE: { PREP: 'prep', PLAYING: 'playing', ENDED: 'ended' },
+    MODE: { PVE: 'pve', PVP: 'pvp' },
+    MAX_STUDENTS: 6, PREP_DURATION: 20, MAX_MATCH_DURATION: 600,
+    BED_LEVELS: [
+      null,
+      { level: 1, name: '木板床', goldCost: 0, energyCost: 0, income: 2, reqDoor: 0 },
+      { level: 2, name: '双层铁床', goldCost: 25, energyCost: 0, income: 4, reqDoor: 1 },
+      { level: 3, name: '弹簧床', goldCost: 60, energyCost: 0, income: 8, reqDoor: 2 },
+      { level: 4, name: '实木大床', goldCost: 130, energyCost: 0, income: 16, reqDoor: 3 },
+      { level: 5, name: '软垫大床', goldCost: 280, energyCost: 0, income: 32, reqDoor: 4 },
+      { level: 6, name: '豪华席梦思', goldCost: 560, energyCost: 0, income: 64, reqDoor: 5 },
+      { level: 7, name: '暗金王座床', goldCost: 1100, energyCost: 32, income: 128, reqDoor: 6 },
+      { level: 8, name: '幽冥休眠舱', goldCost: 2200, energyCost: 96, income: 256, reqDoor: 7 },
+      { level: 9, name: '深渊神眠台', goldCost: 4500, energyCost: 256, income: 512, reqDoor: 8 },
+    ],
+    DOOR_LEVELS: [
+      null,
+      { level: 1, name: '破旧木门', goldCost: 0, energyCost: 0, maxHp: 120, reqBed: 1 },
+      { level: 2, name: '加固木门', goldCost: 18, energyCost: 0, maxHp: 260, reqBed: 1 },
+      { level: 3, name: '铁皮门', goldCost: 45, energyCost: 0, maxHp: 560, reqBed: 2 },
+      { level: 4, name: '防盗钢门', goldCost: 110, energyCost: 0, maxHp: 1200, reqBed: 3 },
+      { level: 5, name: '重装钢门', goldCost: 240, energyCost: 0, maxHp: 2500, reqBed: 4 },
+      { level: 6, name: '合金闸门', goldCost: 520, energyCost: 16, maxHp: 5200, reqBed: 5 },
+      { level: 7, name: '秘银金库门', goldCost: 1050, energyCost: 64, maxHp: 10800, reqBed: 6 },
+      { level: 8, name: '符文护盾门', goldCost: 2200, energyCost: 192, maxHp: 22000, reqBed: 7 },
+      { level: 9, name: '圣光壁垒门', goldCost: 4600, energyCost: 480, maxHp: 46000, reqBed: 8 },
+    ],
+    TURRET_LEVELS: [
+      null,
+      { level: 1, name: '土制弹弓炮', goldCost: 12, energyCost: 0, dmg: 10, range: 4.6, fireRate: 1.0, projColor: '#ffd166' },
+      { level: 2, name: '双管火药炮', goldCost: 28, energyCost: 0, dmg: 22, range: 5.0, fireRate: 1.15, projColor: '#ffb347' },
+      { level: 3, name: '重型连发炮', goldCost: 68, energyCost: 0, dmg: 46, range: 5.4, fireRate: 1.3, projColor: '#ff8a47' },
+      { level: 4, name: '钢芯穿甲炮', goldCost: 160, energyCost: 0, dmg: 96, range: 5.8, fireRate: 1.45, projColor: '#7ef2e2' },
+      { level: 5, name: '电磁脉冲炮', goldCost: 340, energyCost: 24, dmg: 200, range: 6.2, fireRate: 1.6, projColor: '#38d9c0' },
+      { level: 6, name: '等离子光炮', goldCost: 760, energyCost: 80, dmg: 420, range: 6.8, fireRate: 1.75, projColor: '#69c0ff' },
+      { level: 7, name: '圣焰审判塔', goldCost: 1600, energyCost: 220, dmg: 900, range: 7.4, fireRate: 1.9, projColor: '#ffe58f' },
+    ],
+    CONSOLE_LEVELS: [
+      null,
+      { level: 1, name: '红白机', goldCost: 180, energyCost: 0, energyRate: 2 },
+      { level: 2, name: '街机框体', goldCost: 380, energyCost: 0, energyRate: 5 },
+      { level: 3, name: 'CRT主机', goldCost: 720, energyCost: 16, energyRate: 12 },
+      { level: 4, name: '黑客终端', goldCost: 1400, energyCost: 48, energyRate: 28 },
+      { level: 5, name: '量子反应炉', goldCost: 2800, energyCost: 128, energyRate: 64 },
+    ],
+    TECH_BUILDINGS: {
+      repair: { type: 'repair', name: '维修台', desc: '每秒自动修复大门 2.5% 血量（最多4台）', goldCost: 0, energyCost: 32, maxPerRoom: 4, healPctPerSec: 0.025 },
+      atm: { type: 'atm', name: '取款机', desc: '本房间炮台每次攻击额外产出金币（最多2台）', goldCost: 0, energyCost: 48, maxPerRoom: 2, goldPerHit: 4 },
+      fridge: { type: 'fridge', name: '寒冰冰箱', desc: '猛鬼攻击本房间门时攻速降低 25%（最多2台）', goldCost: 0, energyCost: 64, maxPerRoom: 2, slowPct: 0.25 },
+      thorns: { type: 'thorns', name: '电网荆棘', desc: '猛鬼每次拍门反弹 1.5% 最大生命伤害（最多2台）', goldCost: 0, energyCost: 80, maxPerRoom: 2, reflectPct: 0.015 },
+      talisman: { type: 'talisman', name: '镇魂符阵', desc: '大门低于 35% 血时定身猛鬼 2.5 秒（限1台）', goldCost: 0, energyCost: 96, maxPerRoom: 1, stunSec: 2.5, cooldownSec: 25 },
+    },
+    HUNTER_LEVELS: [
+      null,
+      { level: 1, maxHp: 520, dmg: 16, atkRate: 0.95, speed: 3.6, xpToNext: 120 },
+      { level: 2, maxHp: 950, dmg: 30, atkRate: 1.0, speed: 3.75, xpToNext: 220 },
+      { level: 3, maxHp: 1750, dmg: 56, atkRate: 1.05, speed: 3.9, xpToNext: 380 },
+      { level: 4, maxHp: 3200, dmg: 105, atkRate: 1.1, speed: 4.05, xpToNext: 620 },
+      { level: 5, maxHp: 5800, dmg: 195, atkRate: 1.15, speed: 4.2, xpToNext: 980 },
+      { level: 6, maxHp: 10500, dmg: 360, atkRate: 1.2, speed: 4.35, xpToNext: 1500 },
+      { level: 7, maxHp: 19000, dmg: 660, atkRate: 1.25, speed: 4.5, xpToNext: 2200 },
+      { level: 8, maxHp: 34000, dmg: 1200, atkRate: 1.3, speed: 4.65, xpToNext: 3200 },
+      { level: 9, maxHp: 60000, dmg: 2200, atkRate: 1.35, speed: 4.8, xpToNext: 4800 },
+      { level: 10, maxHp: 105000, dmg: 4000, atkRate: 1.4, speed: 5.0, xpToNext: 999999 },
+    ],
+    SKILLS: {
+      EMERGENCY_REPAIR: { cooldown: 35, duration: 3.5, healPct: 0.38 },
+      SOS_PING: { cooldown: 8, duration: 4.0 },
+      HUNTER_RAGE: { cooldown: 22, duration: 5.0, atkSpeedMult: 1.85, moveSpeedMult: 1.32 },
+      HUNTER_TERROR: { cooldown: 28, duration: 4.0, radius: 6.5 },
+    },
+    STUDENT_PALETTES: [
+      { id: 0, shirt: '#5b8fb9', hair: '#2c221e', skin: '#f2c9a0' },
+      { id: 1, shirt: '#c85a53', hair: '#3b241c', skin: '#f5d0ab' },
+      { id: 2, shirt: '#5b9e6d', hair: '#1d1d24', skin: '#e8ba8c' },
+      { id: 3, shirt: '#c9933b', hair: '#4a2f22', skin: '#f6d4b2' },
+      { id: 4, shirt: '#6a8e8a', hair: '#383842', skin: '#e7bc91' },
+      { id: 5, shirt: '#9c785c', hair: '#231a15', skin: '#f1c79d' },
+    ],
+    ROOM_DEFS: [
+      { id: 0, name: '101室', x1: 3, y1: 3, x2: 7, y2: 6, doorX: 5, doorY: 7, bedX: 4, bedY: 4 },
+      { id: 1, name: '102室(大房)', x1: 12, y1: 3, x2: 18, y2: 6, doorX: 15, doorY: 7, bedX: 15, bedY: 4 },
+      { id: 2, name: '103室', x1: 23, y1: 3, x2: 28, y2: 6, doorX: 26, doorY: 7, bedX: 27, bedY: 4 },
+      { id: 3, name: '201室', x1: 3, y1: 15, x2: 8, y2: 18, doorX: 5, doorY: 14, bedX: 4, bedY: 17 },
+      { id: 4, name: '202室(黄金房)', x1: 13, y1: 15, x2: 18, y2: 18, doorX: 15, doorY: 14, bedX: 15, bedY: 17 },
+      { id: 5, name: '203室', x1: 23, y1: 15, x2: 28, y2: 18, doorX: 26, doorY: 14, bedX: 27, bedY: 17 },
+    ],
+    HEAL_ALTARS: [{ x: 1, y: 1 }, { x: 30, y: 1 }, { x: 1, y: 20 }, { x: 30, y: 20 }],
+    HUNTER_SPAWN: { x: 1.5, y: 11.0 },
+    STUDENT_SPAWN_CENTER: { x: 16.0, y: 11.0 },
+  };
+
+  // ================= MAP & PATHFINDING =================
+  const M = {
+    buildBaseMap() {
+      const grid = [], roomMap = [];
+      for (let y = 0; y < C.MAP_ROWS; y++) {
+        const row = new Uint8Array(C.MAP_COLS);
+        const rRow = new Int8Array(C.MAP_COLS).fill(-1);
+        for (let x = 0; x < C.MAP_COLS; x++) {
+          row[x] = (x === 0 || x === C.MAP_COLS - 1 || y === 0 || y === C.MAP_ROWS - 1) ? C.TILE.WALL : C.TILE.CORRIDOR;
+        }
+        grid.push(row); roomMap.push(rRow);
+      }
+      const rooms = C.ROOM_DEFS.map((def) => {
+        for (let y = def.y1 - 1; y <= def.y2 + 1; y++) {
+          for (let x = def.x1 - 1; x <= def.x2 + 1; x++) {
+            if (y === def.y1 - 1 || y === def.y2 + 1 || x === def.x1 - 1 || x === def.x2 + 1) grid[y][x] = C.TILE.WALL;
+            else { grid[y][x] = C.TILE.ROOM_FLOOR; roomMap[y][x] = def.id; }
+          }
+        }
+        grid[def.doorY][def.doorX] = C.TILE.DOOR; roomMap[def.doorY][def.doorX] = def.id;
+        grid[def.bedY][def.bedX] = C.TILE.BED; roomMap[def.bedY][def.bedX] = def.id;
+        const outsideY = def.doorY === def.y2 + 1 ? def.doorY + 1 : def.doorY - 1;
+        const buildableTiles = [];
+        for (let y = def.y1; y <= def.y2; y++) {
+          for (let x = def.x1; x <= def.x2; x++) {
+            if (x === def.bedX && y === def.bedY) continue;
+            buildableTiles.push({ x, y });
+          }
+        }
+        return { ...def, outsideX: def.doorX, outsideY, buildableTiles };
+      });
+      for (const a of C.HEAL_ALTARS) grid[a.y][a.x] = C.TILE.HEAL_ALTAR;
+      grid[Math.floor(C.HUNTER_SPAWN.y)][Math.floor(C.HUNTER_SPAWN.x)] = C.TILE.HUNTER_SPAWN;
+      return { grid, roomMap, rooms };
+    },
+    isTileWalkable(mapData, tx, ty, closedDoorsSet) {
+      if (tx < 0 || tx >= C.MAP_COLS || ty < 0 || ty >= C.MAP_ROWS) return false;
+      const t = mapData.grid[ty][tx];
+      if (t === C.TILE.WALL || t === C.TILE.VOID) return false;
+      if (t === C.TILE.DOOR && closedDoorsSet && closedDoorsSet.has(mapData.roomMap[ty][tx])) return false;
+      return true;
+    },
+    canStandAt(mapData, x, y, r, closed) {
+      for (let ty = Math.floor(y - r); ty <= Math.floor(y + r); ty++) {
+        for (let tx = Math.floor(x - r); tx <= Math.floor(x + r); tx++) {
+          if (!this.isTileWalkable(mapData, tx, ty, closed)) return false;
+        }
+      }
+      return true;
+    },
+    findPath(mapData, sx0, sy0, gx0, gy0, closed) {
+      const sx = Math.floor(sx0), sy = Math.floor(sy0), gx = Math.floor(gx0), gy = Math.floor(gy0);
+      if (sx === gx && sy === gy) return [];
+      if (gx < 0 || gx >= C.MAP_COLS || gy < 0 || gy >= C.MAP_ROWS) return null;
+      const total = C.MAP_COLS * C.MAP_ROWS;
+      const visited = new Uint8Array(total), parent = new Int16Array(total).fill(-1), q = new Int16Array(total);
+      let head = 0, tail = 0;
+      const sIdx = sy * C.MAP_COLS + sx, gIdx = gy * C.MAP_COLS + gx;
+      visited[sIdx] = 1; q[tail++] = sIdx;
+      const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+      let found = false;
+      while (head < tail) {
+        const cur = q[head++];
+        if (cur === gIdx) { found = true; break; }
+        const cx = cur % C.MAP_COLS, cy = (cur - cx) / C.MAP_COLS;
+        for (const [dx, dy] of dirs) {
+          const nx = cx + dx, ny = cy + dy;
+          if (nx < 0 || nx >= C.MAP_COLS || ny < 0 || ny >= C.MAP_ROWS) continue;
+          const nIdx = ny * C.MAP_COLS + nx;
+          if (visited[nIdx]) continue;
+          if (nIdx !== gIdx && !this.isTileWalkable(mapData, nx, ny, closed)) continue;
+          visited[nIdx] = 1; parent[nIdx] = cur; q[tail++] = nIdx;
+        }
+      }
+      if (!found) return null;
+      const path = [];
+      let cur = gIdx;
+      while (cur !== sIdx && cur !== -1) {
+        const cx = cur % C.MAP_COLS, cy = (cur - cx) / C.MAP_COLS;
+        path.push({ x: cx + 0.5, y: cy + 0.5 });
+        cur = parent[cur];
+      }
+      path.reverse();
+      return path;
+    },
+  };
+
+  // ================= AI =================
+  const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
+  function pickBestTile(room, nearDoor) {
+    let best = null, bestScore = nearDoor ? Infinity : -Infinity;
+    for (const t of room.def.buildableTiles) {
+      if (room.buildings[`${t.x},${t.y}`]) continue;
+      const d = dist(t.x, t.y, room.def.doorX, room.def.doorY);
+      if ((nearDoor && d < bestScore) || (!nearDoor && d > bestScore)) { bestScore = d; best = t; }
+    }
+    return best;
+  }
+
+  function updateStudentAI(eng, s, dt) {
+    if (!s.alive) return;
+    if (!s.inBed) {
+      let tr = s.aiTargetRoomId !== null ? eng.rooms[s.aiTargetRoomId] : null;
+      if (!tr || (tr.ownerId && tr.ownerId !== s.id)) {
+        const free = eng.rooms.filter((r) => !r.ownerId && !r.doorBroken);
+        if (!free.length) return;
+        free.sort((a, b) => dist(s.x, s.y, a.def.bedX + 0.5, a.def.bedY + 0.5) - dist(s.x, s.y, b.def.bedX + 0.5, b.def.bedY + 0.5));
+        tr = free[Math.min(Math.floor(Math.random() * 2), free.length - 1)];
+        s.aiTargetRoomId = tr.id; s.aiPath = null;
+      }
+      if (dist(s.x, s.y, tr.def.bedX + 0.5, tr.def.bedY + 0.5) < 0.75) { eng.claimRoomBed(s, tr.id); return; }
+      s.aiPathTimer = (s.aiPathTimer || 0) - dt;
+      if (!s.aiPath || !s.aiPath.length || s.aiPathTimer <= 0) {
+        s.aiPath = M.findPath(eng.mapData, s.x, s.y, tr.def.bedX, tr.def.bedY, eng.getClosedDoorsSet());
+        s.aiPathTimer = 0.6;
+      }
+      if (s.aiPath && s.aiPath.length) {
+        const wp = s.aiPath[0], dx = wp.x - s.x, dy = wp.y - s.y, d = Math.hypot(dx, dy);
+        if (d < 0.2) s.aiPath.shift(); else eng.moveEntity(s, dx / d, dy / d, dt, 4.3, 'student');
+      }
+      return;
+    }
+    s.aiThinkTimer = (s.aiThinkTimer || 0) - dt;
+    if (s.aiThinkTimer > 0) return;
+    s.aiThinkTimer = 0.7 + Math.random() * 0.5;
+    const room = eng.rooms[s.roomId];
+    if (!room || room.doorBroken) return;
+    const underAtk = eng.now - room.lastHitTime < 3.5;
+    const hpPct = room.doorHp / room.doorMaxHp;
+    if (underAtk && hpPct < 0.55) eng.triggerEmergencyRepair(s);
+    const blds = Object.values(room.buildings);
+    const turrets = blds.filter((b) => b.type === 'turret');
+    const consoles = blds.filter((b) => b.type === 'console');
+    const repairs = blds.filter((b) => b.type === 'repair');
+    const atms = blds.filter((b) => b.type === 'atm');
+    const fridges = blds.filter((b) => b.type === 'fridge');
+
+    if (underAtk) {
+      if (turrets.length < 2) { const t = pickBestTile(room, true); if (t && eng.tryBuild(s, t.x, t.y, 'turret')) return; }
+      if (hpPct < 0.75 && eng.tryUpgradeDoor(s)) return;
+      turrets.sort((a, b) => a.level - b.level);
+      for (const t of turrets) if (eng.tryUpgradeBuilding(s, t.x, t.y)) return;
+      if (repairs.length < 2) { const t = pickBestTile(room, false); if (t && eng.tryBuild(s, t.x, t.y, 'repair')) return; }
+    }
+    if (!turrets.length && room.bedLevel >= 2) { const t = pickBestTile(room, true); if (t && eng.tryBuild(s, t.x, t.y, 'turret')) return; }
+    const nextBed = C.BED_LEVELS[room.bedLevel + 1];
+    if (nextBed) {
+      if (room.doorLevel < nextBed.reqDoor) { if (eng.tryUpgradeDoor(s)) return; }
+      else if (s.gold >= nextBed.goldCost && s.energy >= nextBed.energyCost) { if (eng.tryUpgradeBed(s)) return; }
+    }
+    if (room.bedLevel >= 4 && !consoles.length) { const t = pickBestTile(room, false); if (t && eng.tryBuild(s, t.x, t.y, 'console')) return; }
+    if (s.energy >= 32 && repairs.length < 2) { const t = pickBestTile(room, false); if (t && eng.tryBuild(s, t.x, t.y, 'repair')) return; }
+    if (s.energy >= 48 && !atms.length && turrets.length >= 2) { const t = pickBestTile(room, false); if (t && eng.tryBuild(s, t.x, t.y, 'atm')) return; }
+    if (s.energy >= 64 && !fridges.length) { const t = pickBestTile(room, false); if (t && eng.tryBuild(s, t.x, t.y, 'fridge')) return; }
+    if (turrets.length < Math.min(6, room.bedLevel + 1)) { const t = pickBestTile(room, true); if (t && eng.tryBuild(s, t.x, t.y, 'turret')) return; }
+    for (const c of consoles) if (eng.tryUpgradeBuilding(s, c.x, c.y)) return;
+    turrets.sort((a, b) => a.level - b.level);
+    for (const t of turrets) if (eng.tryUpgradeBuilding(s, t.x, t.y)) return;
+    if (room.doorLevel < room.bedLevel + 1) eng.tryUpgradeDoor(s);
+  }
+
+  function moveHunterPath(eng, h, gx, gy, dt) {
+    h.aiPathTimer = (h.aiPathTimer || 0) - dt;
+    if (!h.aiPath || !h.aiPath.length || h.aiPathTimer <= 0) {
+      h.aiPath = M.findPath(eng.mapData, h.x, h.y, gx, gy, eng.getClosedDoorsSet());
+      h.aiPathTimer = 0.55;
+    }
+    if (h.aiPath && h.aiPath.length) {
+      const wp = h.aiPath[0], dx = wp.x - h.x, dy = wp.y - h.y, d = Math.hypot(dx, dy);
+      if (d < 0.22) h.aiPath.shift(); else eng.moveEntity(h, dx / d, dy / d, dt, eng.getHunterSpeed(), 'hunter');
+    }
+  }
+
+  function updateHunterAI(eng, h, dt) {
+    if (!h.alive || eng.now < h.stunUntil) return;
+    const hpPct = h.hp / h.maxHp;
+    if (h.aiState === 'retreat') {
+      if (hpPct >= 0.92) { h.aiState = 'hunt'; h.aiTargetRoomId = null; h.aiPath = null; }
+    } else if (hpPct < 0.3) { h.aiState = 'retreat'; h.aiPath = null; }
+    if (h.aiState === 'retreat') {
+      let best = C.HEAL_ALTARS[0], bd = Infinity;
+      for (const a of C.HEAL_ALTARS) { const d = dist(h.x, h.y, a.x + 0.5, a.y + 0.5); if (d < bd) { bd = d; best = a; } }
+      if (bd >= 0.7) moveHunterPath(eng, h, best.x, best.y, dt);
+      return;
+    }
+    let exp = null, expD = Infinity;
+    for (const s of eng.students) {
+      if (!s.alive) continue;
+      const safe = s.inBed && s.roomId !== null && !eng.rooms[s.roomId].doorBroken;
+      if (!safe) { const d = dist(h.x, h.y, s.x, s.y); if (d < expD) { expD = d; exp = s; } }
+    }
+    if (exp) {
+      if (expD < 1.05) eng.hunterAttackStudent(exp); else moveHunterPath(eng, h, Math.floor(exp.x), Math.floor(exp.y), dt);
+      return;
+    }
+    h.aiSwitchTimer = (h.aiSwitchTimer || 0) - dt;
+    let tr = h.aiTargetRoomId !== null ? eng.rooms[h.aiTargetRoomId] : null;
+    if (!tr || !tr.ownerId || tr.doorBroken || !eng.getStudentById(tr.ownerId)?.alive || h.aiSwitchTimer <= 0) {
+      const cands = eng.rooms.filter((r) => r.ownerId && !r.doorBroken && eng.getStudentById(r.ownerId)?.alive);
+      if (!cands.length) return;
+      let chosen = cands[0], bs = -Infinity;
+      for (const r of cands) {
+        const d = dist(h.x, h.y, r.def.outsideX + 0.5, r.def.outsideY + 0.5);
+        const sc = (10 - r.doorLevel) * 2.2 - d * 0.7 - (r.id === h.aiTargetRoomId && cands.length > 1 ? 18 : 0) + Math.random() * 6;
+        if (sc > bs) { bs = sc; chosen = r; }
+      }
+      h.aiTargetRoomId = chosen.id; h.aiSwitchTimer = 14 + Math.random() * 10; h.aiPath = null; tr = chosen;
+    }
+    if (dist(h.x, h.y, tr.def.outsideX + 0.5, tr.def.outsideY + 0.5) < 0.75) {
+      eng.hunterAttackDoor(tr);
+      if (tr.doorLevel >= 2 && eng.now >= h.rageCooldownUntil) eng.triggerHunterRage();
+      const tc = Object.values(tr.buildings).filter((b) => b.type === 'turret').length;
+      if (tc >= 2 && hpPct < 0.78 && eng.now >= h.terrorCooldownUntil) eng.triggerHunterTerror();
+    } else moveHunterPath(eng, h, tr.def.outsideX, tr.def.outsideY, dt);
+  }
+
+  // ================= IN-BROWSER GAME ENGINE =================
+  const AI_NAMES = ['卷王阿强', '摸鱼小李', '熬夜老陈', '宿管小林', '咸鱼阿浩', '学霸小周'];
+  class LocalGameEngine {
+    constructor(opts) {
+      this.mode = opts.mode;
+      this.difficulty = opts.difficulty || 'normal';
+      this.playerId = 'me';
+      this.playerName = opts.playerName || '熬夜王';
+      this.mapData = M.buildBaseMap();
+      this.phase = C.PHASE.PREP;
+      this.now = 0; this.prepRemaining = C.PREP_DURATION; this.matchTime = 0;
+      this.winner = null; this.winReason = '';
+      this.events = []; this.projectiles = []; this.nextProjId = 1; this.nextBldId = 1;
+      this.rooms = this.mapData.rooms.map((def) => ({
+        id: def.id, def, ownerId: null, ownerName: null, bedLevel: 1, doorLevel: 1,
+        doorHp: C.DOOR_LEVELS[1].maxHp, doorMaxHp: C.DOOR_LEVELS[1].maxHp,
+        doorLocked: false, doorBroken: false, buildings: {},
+        emergencyRepairUntil: 0, emergencyRepairCdUntil: 0, talismanCdUntil: 0,
+        lastHitTime: -99, consecHunterHits: 0,
+      }));
+      this.students = [];
+      const humanIsHunter = this.mode === C.MODE.PVP;
+      for (let i = 0; i < C.MAX_STUDENTS; i++) {
+        const isMe = !humanIsHunter && i === 0;
+        const ang = (i / C.MAX_STUDENTS) * Math.PI * 2;
+        this.students.push({
+          id: isMe ? this.playerId : `ai_${i}`,
+          name: isMe ? this.playerName : `${AI_NAMES[i]}(AI)`,
+          isAI: !isMe, paletteId: i % C.STUDENT_PALETTES.length,
+          x: C.STUDENT_SPAWN_CENTER.x + Math.cos(ang) * 1.6,
+          y: C.STUDENT_SPAWN_CENTER.y + Math.sin(ang) * 1.6,
+          facing: 1, alive: true, inBed: false, roomId: null,
+          gold: 30, energy: 0, goldFrac: 0, energyFrac: 0,
+          inputDx: 0, inputDy: 0, moveTarget: null, sosCdUntil: 0,
+          stats: { damageDealt: 0, goldEarned: 30 },
+          aiTargetRoomId: null, aiPath: null, aiPathTimer: 0, aiThinkTimer: 0,
+        });
+      }
+      const hl = C.HUNTER_LEVELS[1];
+      const hpMult = this.mode === C.MODE.PVE && this.difficulty === 'hard' ? 1.35 : 1.0;
+      this.hunter = {
+        id: humanIsHunter ? this.playerId : 'ai_hunter',
+        name: humanIsHunter ? this.playerName : '宿管梦魇(AI)',
+        isAI: !humanIsHunter, active: false, alive: true,
+        x: C.HUNTER_SPAWN.x, y: C.HUNTER_SPAWN.y, facing: 1,
+        level: 1, hp: Math.round(hl.maxHp * hpMult), maxHp: Math.round(hl.maxHp * hpMult),
+        xp: 0, xpToNext: hl.xpToNext, hpMult, atkCooldown: 0, stunUntil: 0,
+        rageUntil: 0, rageCooldownUntil: 0, terrorCooldownUntil: 0,
+        inputDx: 0, inputDy: 0, moveTarget: null, lastAttackedRoomId: null,
+        lastSwipeTime: -99, healingNow: false, kills: 0, aiState: 'hunt',
+        aiTargetRoomId: null, aiPath: null, aiPathTimer: 0, aiSwitchTimer: 0,
+      };
+    }
+    getStudentById(id) { return this.students.find((s) => s.id === id) || null; }
+    getClosedDoorsSet() { const s = new Set(); for (const r of this.rooms) if (r.doorLocked && !r.doorBroken) s.add(r.id); return s; }
+    pushEvent(e) { this.events.push(e); }
+    setPlayerInput(dx, dy) {
+      const len = Math.hypot(dx, dy), ndx = len > 0.05 ? dx / len : 0, ndy = len > 0.05 ? dy / len : 0;
+      const ent = this.hunter.id === this.playerId ? this.hunter : this.getStudentById(this.playerId);
+      if (ent) { ent.inputDx = ndx; ent.inputDy = ndy; if (len > 0.05) ent.moveTarget = null; }
+    }
+    setMoveTarget(x, y) {
+      const ent = this.hunter.id === this.playerId ? this.hunter : this.getStudentById(this.playerId);
+      if (ent && ent.alive && (!ent.inBed)) ent.moveTarget = { x, y };
+    }
+    getHunterSpeed() {
+      let s = C.HUNTER_LEVELS[this.hunter.level].speed;
+      if (this.now < this.hunter.rageUntil) s *= C.SKILLS.HUNTER_RAGE.moveSpeedMult;
+      return s;
+    }
+    moveEntity(ent, dx, dy, dt, speed, role) {
+      const rad = role === 'hunter' ? 0.34 : 0.28, closed = this.getClosedDoorsSet();
+      if (dx > 0.05) ent.facing = 1; else if (dx < -0.05) ent.facing = -1;
+      const nx = ent.x + dx * speed * dt;
+      if (M.canStandAt(this.mapData, nx, ent.y, rad, closed)) ent.x = nx;
+      const ny = ent.y + dy * speed * dt;
+      if (M.canStandAt(this.mapData, ent.x, ny, rad, closed)) ent.y = ny;
+    }
+    _updateHumanMove(ent, dt, speed, role) {
+      let dx = ent.inputDx, dy = ent.inputDy;
+      if (dx === 0 && dy === 0 && ent.moveTarget) {
+        const mdx = ent.moveTarget.x - ent.x, mdy = ent.moveTarget.y - ent.y, d = Math.hypot(mdx, mdy);
+        if (d < 0.2) ent.moveTarget = null;
+        else {
+          const path = M.findPath(this.mapData, ent.x, ent.y, Math.floor(ent.moveTarget.x), Math.floor(ent.moveTarget.y), this.getClosedDoorsSet());
+          if (path && path.length) {
+            const wdx = path[0].x - ent.x, wdy = path[0].y - ent.y, wd = Math.hypot(wdx, wdy);
+            if (wd > 0.05) { dx = wdx / wd; dy = wdy / wd; }
+          } else { dx = mdx / d; dy = mdy / d; }
+        }
+      }
+      if (dx !== 0 || dy !== 0) this.moveEntity(ent, dx, dy, dt, speed, role);
+    }
+    claimRoomBed(s, rid) {
+      if (!s || !s.alive || s.inBed) return false;
+      const r = this.rooms[rid];
+      if (!r || r.ownerId || r.doorBroken) return false;
+      if (dist(s.x, s.y, r.def.bedX + 0.5, r.def.bedY + 0.5) > 2.4) return false;
+      r.ownerId = s.id; r.ownerName = s.name; r.doorLocked = true;
+      s.inBed = true; s.roomId = rid; s.x = r.def.bedX + 0.5; s.y = r.def.bedY + 0.5;
+      s.inputDx = 0; s.inputDy = 0; s.moveTarget = null;
+      for (const o of this.students) {
+        if (!o.alive || o.id === s.id || o.inBed) continue;
+        if (o.x >= r.def.x1 - 0.1 && o.x <= r.def.x2 + 1.1 && o.y >= r.def.y1 - 0.1 && o.y <= r.def.y2 + 1.1) {
+          o.x = r.def.outsideX + 0.5; o.y = r.def.outsideY + 0.5; o.aiTargetRoomId = null; o.aiPath = null; o.moveTarget = null;
+        }
+      }
+      this.pushEvent({ type: 'claim_bed', roomId: rid, studentId: s.id, x: s.x, y: s.y });
+      return true;
+    }
+    tryUpgradeBed(s) {
+      if (!s?.alive || !s.inBed) return false;
+      const r = this.rooms[s.roomId], next = C.BED_LEVELS[r.bedLevel + 1];
+      if (!r || r.doorBroken || !next || r.doorLevel < next.reqDoor || s.gold < next.goldCost || s.energy < next.energyCost) return false;
+      s.gold -= next.goldCost; s.energy -= next.energyCost; r.bedLevel++;
+      this.pushEvent({ type: 'build', roomId: r.id, x: r.def.bedX + 0.5, y: r.def.bedY + 0.5, level: r.bedLevel });
+      return true;
+    }
+    tryUpgradeDoor(s) {
+      if (!s?.alive || !s.inBed) return false;
+      const r = this.rooms[s.roomId], next = C.DOOR_LEVELS[r.doorLevel + 1];
+      if (!r || r.doorBroken || !next || r.bedLevel < next.reqBed || s.gold < next.goldCost || s.energy < next.energyCost) return false;
+      s.gold -= next.goldCost; s.energy -= next.energyCost; r.doorLevel++; r.doorMaxHp = next.maxHp; r.doorHp = next.maxHp;
+      this.pushEvent({ type: 'build', roomId: r.id, x: r.def.doorX + 0.5, y: r.def.doorY + 0.5, level: r.doorLevel });
+      return true;
+    }
+    tryBuild(s, tx, ty, type) {
+      if (!s?.alive || !s.inBed) return false;
+      const r = this.rooms[s.roomId];
+      if (!r || r.doorBroken || !r.def.buildableTiles.some((t) => t.x === tx && t.y === ty)) return false;
+      const key = `${tx},${ty}`;
+      if (r.buildings[key]) return false;
+      let gc = 0, ec = 0;
+      if (type === 'turret') { gc = C.TURRET_LEVELS[1].goldCost; ec = C.TURRET_LEVELS[1].energyCost; }
+      else if (type === 'console') { gc = C.CONSOLE_LEVELS[1].goldCost; ec = C.CONSOLE_LEVELS[1].energyCost; }
+      else if (C.TECH_BUILDINGS[type]) {
+        const sp = C.TECH_BUILDINGS[type];
+        if (Object.values(r.buildings).filter((b) => b.type === type).length >= sp.maxPerRoom) return false;
+        gc = sp.goldCost; ec = sp.energyCost;
+      } else return false;
+      if (s.gold < gc || s.energy < ec) return false;
+      s.gold -= gc; s.energy -= ec;
+      r.buildings[key] = { id: this.nextBldId++, type, level: 1, x: tx, y: ty, cooldown: 0, disabledUntil: 0, angle: 0 };
+      this.pushEvent({ type: 'build', roomId: r.id, x: tx + 0.5, y: ty + 0.5, level: 1 });
+      return true;
+    }
+    tryUpgradeBuilding(s, tx, ty) {
+      if (!s?.alive || !s.inBed) return false;
+      const r = this.rooms[s.roomId], b = r?.buildings[`${tx},${ty}`];
+      if (!b) return false;
+      const tbl = b.type === 'turret' ? C.TURRET_LEVELS : b.type === 'console' ? C.CONSOLE_LEVELS : null;
+      const next = tbl ? tbl[b.level + 1] : null;
+      if (!next || s.gold < next.goldCost || s.energy < next.energyCost) return false;
+      s.gold -= next.goldCost; s.energy -= next.energyCost; b.level++;
+      this.pushEvent({ type: 'build', roomId: r.id, x: tx + 0.5, y: ty + 0.5, level: b.level });
+      return true;
+    }
+    trySellBuilding(s, tx, ty) {
+      if (!s?.alive || !s.inBed) return false;
+      const r = this.rooms[s.roomId], key = `${tx},${ty}`, b = r?.buildings[key];
+      if (!b) return false;
+      const sp = b.type === 'turret' ? C.TURRET_LEVELS[b.level] : b.type === 'console' ? C.CONSOLE_LEVELS[b.level] : C.TECH_BUILDINGS[b.type];
+      s.gold += Math.floor((sp.goldCost || 0) * 0.5); s.energy += Math.floor((sp.energyCost || 0) * 0.5);
+      delete r.buildings[key];
+      return true;
+    }
+    triggerEmergencyRepair(s) {
+      if (!s?.alive || !s.inBed) return false;
+      const r = this.rooms[s.roomId];
+      if (!r || r.doorBroken || this.now < r.emergencyRepairCdUntil) return false;
+      r.emergencyRepairUntil = this.now + C.SKILLS.EMERGENCY_REPAIR.duration;
+      r.emergencyRepairCdUntil = this.now + C.SKILLS.EMERGENCY_REPAIR.cooldown;
+      this.pushEvent({ type: 'repair', roomId: r.id, x: r.def.doorX + 0.5, y: r.def.doorY + 0.5 });
+      return true;
+    }
+    triggerSosPing(s) {
+      if (!s?.alive || this.now < s.sosCdUntil) return false;
+      s.sosCdUntil = this.now + C.SKILLS.SOS_PING.cooldown;
+      const r = s.inBed && s.roomId !== null ? this.rooms[s.roomId] : null;
+      this.pushEvent({ type: 'sos_ping', x: r ? r.def.doorX + 0.5 : s.x, y: r ? r.def.doorY + 0.5 : s.y, sender: s.name });
+      return true;
+    }
+    triggerHunterRage() {
+      const h = this.hunter;
+      if (!h.active || !h.alive || this.now < h.rageCooldownUntil) return false;
+      h.rageUntil = this.now + C.SKILLS.HUNTER_RAGE.duration;
+      h.rageCooldownUntil = this.now + C.SKILLS.HUNTER_RAGE.cooldown;
+      this.pushEvent({ type: 'rage', x: h.x, y: h.y });
+      return true;
+    }
+    triggerHunterTerror() {
+      const h = this.hunter;
+      if (!h.active || !h.alive || this.now < h.terrorCooldownUntil) return false;
+      h.terrorCooldownUntil = this.now + C.SKILLS.HUNTER_TERROR.cooldown;
+      for (const r of this.rooms) for (const b of Object.values(r.buildings)) {
+        if (b.type === 'turret' && dist(h.x, h.y, b.x + 0.5, b.y + 0.5) <= C.SKILLS.HUNTER_TERROR.radius) {
+          b.disabledUntil = this.now + C.SKILLS.HUNTER_TERROR.duration;
+        }
+      }
+      this.pushEvent({ type: 'terror', x: h.x, y: h.y });
+      return true;
+    }
+    hunterAttackDoor(r) {
+      const h = this.hunter;
+      if (!h.alive || h.atkCooldown > 0 || this.now < h.stunUntil) return;
+      const sp = C.HUNTER_LEVELS[h.level];
+      let rate = sp.atkRate * (this.now < h.rageUntil ? C.SKILLS.HUNTER_RAGE.atkSpeedMult : 1);
+      let fr = 0, th = 0, tal = false;
+      for (const b of Object.values(r.buildings)) { if (b.type === 'fridge') fr++; if (b.type === 'thorns') th++; if (b.type === 'talisman') tal = true; }
+      if (fr) rate *= Math.max(0.45, 1 - fr * C.TECH_BUILDINGS.fridge.slowPct);
+      h.atkCooldown = 1 / rate; h.lastSwipeTime = this.now;
+      const dmg = Math.round(sp.dmg * (this.difficulty === 'hard' && this.mode === C.MODE.PVE ? 1.15 : 1));
+      r.doorHp = Math.max(0, r.doorHp - dmg); r.lastHitTime = this.now;
+      if (h.lastAttackedRoomId === r.id) r.consecHunterHits++; else { h.lastAttackedRoomId = r.id; r.consecHunterHits = 1; }
+      const dim = r.consecHunterHits > 14 ? Math.max(0.45, 1 - (r.consecHunterHits - 14) * 0.04) : 1;
+      this._grantHunterXp((14 + r.doorLevel * 3) * dim);
+      this.pushEvent({ type: 'hit_door', roomId: r.id, x: r.def.doorX + 0.5, y: r.def.doorY + 0.5, dmg });
+      if (th) {
+        const rd = Math.round(h.maxHp * C.TECH_BUILDINGS.thorns.reflectPct * th);
+        h.hp = Math.max(1, h.hp - rd);
+        this.pushEvent({ type: 'hit_hunter', x: h.x, y: h.y, dmg: rd, color: '#38d9c0' });
+      }
+      if (tal && r.doorHp > 0 && r.doorHp / r.doorMaxHp < 0.35 && this.now >= r.talismanCdUntil) {
+        r.talismanCdUntil = this.now + C.TECH_BUILDINGS.talisman.cooldownSec;
+        h.stunUntil = this.now + C.TECH_BUILDINGS.talisman.stunSec;
+        this.pushEvent({ type: 'talisman_stun', x: h.x, y: h.y });
+      }
+      if (r.doorHp <= 0) {
+        r.doorBroken = true; r.doorLocked = false; this._grantHunterXp(75);
+        this.pushEvent({ type: 'door_break', x: r.def.doorX + 0.5, y: r.def.doorY + 0.5 });
+        this.pushEvent({ type: 'toast', text: `${r.def.name} 的大门已被猎梦者击碎！` });
+      }
+    }
+    hunterAttackStudent(s) {
+      const h = this.hunter;
+      if (!h.alive || !s.alive || h.atkCooldown > 0 || this.now < h.stunUntil) return;
+      h.atkCooldown = 0.7; h.lastSwipeTime = this.now; s.alive = false; h.kills++;
+      h.hp = Math.min(h.maxHp, h.hp + h.maxHp * 0.25); this._grantHunterXp(135);
+      if (s.roomId !== null && this.rooms[s.roomId]) { this.rooms[s.roomId].doorBroken = true; this.rooms[s.roomId].doorLocked = false; this.rooms[s.roomId].buildings = {}; }
+      this.pushEvent({ type: 'eliminate', x: s.x, y: s.y });
+      this.pushEvent({ type: 'toast', text: `${s.name} 已被猎梦者淘汰！` });
+    }
+    _grantHunterXp(amt) {
+      const h = this.hunter;
+      if (h.level >= C.HUNTER_LEVELS.length - 1) return;
+      h.xp += amt;
+      while (h.level < C.HUNTER_LEVELS.length - 1 && h.xp >= h.xpToNext) {
+        h.xp -= h.xpToNext; h.level++;
+        const sp = C.HUNTER_LEVELS[h.level], oldMax = h.maxHp;
+        h.maxHp = Math.round(sp.maxHp * h.hpMult);
+        h.hp = Math.min(h.maxHp, Math.round((h.hp / oldMax) * h.maxHp + h.maxHp * 0.15));
+        h.xpToNext = sp.xpToNext;
+        this.pushEvent({ type: 'level_up', level: h.level, x: h.x, y: h.y });
+        this.pushEvent({ type: 'toast', text: `警报！猎梦者升级至 Lv.${h.level}！` });
+      }
+    }
+    tick(dt) {
+      this.events = [];
+      if (this.phase === C.PHASE.ENDED) return;
+      this.now += dt;
+      if (this.phase === C.PHASE.PREP) {
+        this.prepRemaining -= dt;
+        if (this.students.every((s) => !s.alive || s.inBed) && this.prepRemaining > 3) {
+          this.prepRemaining = 3;
+          this.pushEvent({ type: 'toast', text: '全员已躺平！3 秒后熄灯！' });
+        }
+        if (this.prepRemaining <= 0) {
+          this.prepRemaining = 0; this.phase = C.PHASE.PLAYING; this.hunter.active = true;
+          this.pushEvent({ type: 'lights_out' });
+          this.pushEvent({ type: 'toast', text: '熄灯了！猎梦者已进入走廊！' });
+        }
+      } else {
+        this.matchTime += dt;
+        if (this.matchTime >= C.MAX_MATCH_DURATION) { this.phase = C.PHASE.ENDED; this.winner = 'students'; this.winReason = '天亮了！宿友成功撑过整夜！'; return; }
+      }
+
+      for (const s of this.students) {
+        if (!s.alive) continue;
+        if (s.isAI) updateStudentAI(this, s, dt);
+        else if (!s.inBed) this._updateHumanMove(s, dt, 4.4, 'student');
+        if (!s.inBed) {
+          const tx = Math.floor(s.x), ty = Math.floor(s.y);
+          if (tx >= 0 && tx < C.MAP_COLS && ty >= 0 && ty < C.MAP_ROWS && this.mapData.grid[ty][tx] === C.TILE.BED) {
+            this.claimRoomBed(s, this.mapData.roomMap[ty][tx]);
+          }
+        }
+        if (s.inBed && s.roomId !== null && !this.rooms[s.roomId].doorBroken) {
+          const r = this.rooms[s.roomId];
+          s.goldFrac += C.BED_LEVELS[r.bedLevel].income * dt;
+          if (s.goldFrac >= 1) { const g = Math.floor(s.goldFrac); s.gold += g; s.stats.goldEarned += g; s.goldFrac -= g; }
+          let er = 0; for (const b of Object.values(r.buildings)) if (b.type === 'console') er += C.CONSOLE_LEVELS[b.level].energyRate;
+          if (er > 0) { s.energyFrac += er * dt; if (s.energyFrac >= 1) { const e = Math.floor(s.energyFrac); s.energy += e; s.energyFrac -= e; } }
+        }
+      }
+
+      for (const r of this.rooms) {
+        if (!r.ownerId || r.doorBroken) continue;
+        const owner = this.getStudentById(r.ownerId);
+        if (!owner?.alive) continue;
+        let heal = 0, rb = 0;
+        for (const b of Object.values(r.buildings)) if (b.type === 'repair') rb++;
+        if (rb) heal += r.doorMaxHp * C.TECH_BUILDINGS.repair.healPctPerSec * rb;
+        if (this.now < r.emergencyRepairUntil) heal += (r.doorMaxHp * C.SKILLS.EMERGENCY_REPAIR.healPct) / C.SKILLS.EMERGENCY_REPAIR.duration;
+        if (heal > 0 && r.doorHp < r.doorMaxHp) r.doorHp = Math.min(r.doorMaxHp, r.doorHp + heal * dt);
+        if (this.hunter.active && this.hunter.alive) {
+          for (const b of Object.values(r.buildings)) {
+            if (b.type !== 'turret' || this.now < (b.disabledUntil || 0)) continue;
+            b.cooldown = Math.max(0, (b.cooldown || 0) - dt);
+            const sp = C.TURRET_LEVELS[b.level], bx = b.x + 0.5, by = b.y + 0.5;
+            if (dist(bx, by, this.hunter.x, this.hunter.y) <= sp.range) {
+              b.angle = Math.atan2(this.hunter.y - by, this.hunter.x - bx);
+              if (b.cooldown <= 0) {
+                b.cooldown = 1 / sp.fireRate;
+                this.projectiles.push({ id: this.nextProjId++, x: bx, y: by, roomId: r.id, ownerId: owner.id, dmg: sp.dmg, color: sp.projColor, level: b.level, speed: 14.5 });
+                this.pushEvent({ type: 'shoot', x: bx, y: by, roomId: r.id, level: b.level });
+              }
+            }
+          }
+        }
+      }
+
+      if (this.hunter.active && this.hunter.alive) {
+        const h = this.hunter;
+        h.atkCooldown = Math.max(0, h.atkCooldown - dt);
+        if (this.now >= h.stunUntil) {
+          if (h.isAI) updateHunterAI(this, h, dt);
+          else {
+            this._updateHumanMove(h, dt, this.getHunterSpeed(), 'hunter');
+            let attacked = false;
+            for (const s of this.students) {
+              if (!s.alive) continue;
+              const safe = s.inBed && s.roomId !== null && !this.rooms[s.roomId].doorBroken;
+              if (!safe && dist(h.x, h.y, s.x, s.y) < 1.15) { this.hunterAttackStudent(s); attacked = true; break; }
+            }
+            if (!attacked) {
+              for (const r of this.rooms) {
+                if (r.ownerId && !r.doorBroken && r.doorLocked && dist(h.x, h.y, r.def.doorX + 0.5, r.def.doorY + 0.5) < 1.35) {
+                  this.hunterAttackDoor(r); break;
+                }
+              }
+            }
+          }
+        }
+        const onAlt = C.HEAL_ALTARS.some((a) => dist(h.x, h.y, a.x + 0.5, a.y + 0.5) < 1.35);
+        h.healingNow = onAlt && h.hp < h.maxHp;
+        if (h.healingNow) h.hp = Math.min(h.maxHp, h.hp + h.maxHp * 0.11 * dt);
+        if (this.phase === C.PHASE.PLAYING) this._grantHunterXp(2.5 * dt);
+      }
+
+      for (let i = this.projectiles.length - 1; i >= 0; i--) {
+        const p = this.projectiles[i];
+        const dx = this.hunter.x - p.x, dy = this.hunter.y - p.y, d = Math.hypot(dx, dy), step = p.speed * dt;
+        if (d <= step + 0.35) {
+          this.hunter.hp = Math.max(0, this.hunter.hp - p.dmg);
+          const owner = this.getStudentById(p.ownerId);
+          if (owner) {
+            owner.stats.damageDealt += p.dmg;
+            const atms = Object.values(this.rooms[p.roomId].buildings).filter((b) => b.type === 'atm').length;
+            if (atms) { const bg = C.TECH_BUILDINGS.atm.goldPerHit * atms; owner.gold += bg; owner.stats.goldEarned += bg; }
+          }
+          this.pushEvent({ type: 'hit_hunter', x: this.hunter.x, y: this.hunter.y, dmg: p.dmg, color: p.color });
+          this.projectiles.splice(i, 1);
+          if (this.hunter.hp <= 0) { this.hunter.alive = false; this.phase = C.PHASE.ENDED; this.winner = 'students'; this.winReason = '猎梦者已被宿友合力击杀！'; return; }
+        } else { p.x += (dx / d) * step; p.y += (dy / d) * step; }
+      }
+      if (!this.students.some((s) => s.alive)) { this.phase = C.PHASE.ENDED; this.winner = 'hunter'; this.winReason = '所有宿友均已被猎梦者淘汰！'; }
+    }
+    getSnapshot() {
+      return {
+        phase: this.phase, mode: this.mode, now: this.now, prepRemaining: this.prepRemaining,
+        matchTime: Math.floor(this.matchTime), maxDuration: C.MAX_MATCH_DURATION,
+        winner: this.winner, winReason: this.winReason,
+        students: this.students.map((s) => ({ ...s, gold: Math.floor(s.gold), energy: Math.floor(s.energy), sosCd: Math.max(0, s.sosCdUntil - this.now) })),
+        hunter: { ...this.hunter, hp: Math.ceil(this.hunter.hp), xp: Math.floor(this.hunter.xp), stunned: this.now < this.hunter.stunUntil, raging: this.now < this.hunter.rageUntil, rageCd: Math.max(0, this.hunter.rageCooldownUntil - this.now), terrorCd: Math.max(0, this.hunter.terrorCooldownUntil - this.now), swiping: this.now - this.hunter.lastSwipeTime < 0.25 },
+        rooms: this.rooms.map((r) => ({ id: r.id, name: r.def.name, ownerId: r.ownerId, ownerName: r.ownerName, bedLevel: r.bedLevel, doorLevel: r.doorLevel, doorHp: Math.ceil(r.doorHp), doorMaxHp: r.doorMaxHp, doorLocked: r.doorLocked, doorBroken: r.doorBroken, underAttack: this.now - r.lastHitTime < 1.2, repairing: this.now < r.emergencyRepairUntil, repairCd: Math.max(0, r.emergencyRepairCdUntil - this.now), buildings: Object.values(r.buildings).map((b) => ({ ...b, disabled: this.now < (b.disabledUntil || 0) })) })),
+        projectiles: this.projectiles.map((p) => ({ ...p })),
+        events: this.events,
+      };
+    }
+  }
+
+  // ================= 64x64 Q-STYLE DARK GOTHIC ART ATLAS =================
+  function mkC(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = true; fn(x, w, h); return c; }
+  function rRect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
+  const STU_DESIGNS = [
+    { hair:'#1f232b', hairHi:'#3d4554', outfit:'#3f76a8', trim:'#72a8d8', skin:'#f7d5b5', style:'hoodie' },
+    { hair:'#4d2621', hairHi:'#7d4038', outfit:'#bf4b4b', trim:'#f2c1b6', skin:'#fce0c5', style:'twintails' },
+    { hair:'#1d2126', hairHi:'#3a424d', outfit:'#438559', trim:'#8ad4a0', skin:'#ecc29b', style:'cap' },
+    { hair:'#5e3924', hairHi:'#945f3e', outfit:'#d49a35', trim:'#ffe3a3', skin:'#fce2c7', style:'buns' },
+    { hair:'#2a2e38', hairHi:'#4c5366', outfit:'#4f7d7a', trim:'#98ccc8', skin:'#f2cca8', style:'glasses' },
+    { hair:'#593622', hairHi:'#8a593b', outfit:'#8c6142', trim:'#d9b38c', skin:'#f5cfa9', style:'curly' },
+  ];
+  function drawChibiStudent(c, pid, tSec, facing, walking, scared) {
+    const d = STU_DESIGNS[pid % STU_DESIGNS.length];
+    const bob = walking ? Math.abs(Math.sin(tSec * 13)) * -2.8 : Math.sin(tSec * 3 + pid) * 0.6;
+    const leg = walking ? Math.sin(tSec * 13) * 3.5 : 0;
+    c.save();
+    c.fillStyle = 'rgba(0,0,0,0.45)'; c.beginPath(); c.ellipse(0, 12, 10, 4.2, 0, 0, Math.PI * 2); c.fill();
+    c.translate(0, bob); if (facing < 0) c.scale(-1, 1);
+    c.lineWidth = 1.6; c.strokeStyle = '#0d1015';
+    c.fillStyle = '#252c36';
+    rRect(c, -5.5 + leg * 0.5, 5, 4.2, 7, 2); c.fill(); c.stroke();
+    rRect(c, 1.3 - leg * 0.5, 5, 4.2, 7, 2); c.fill(); c.stroke();
+    c.fillStyle = d.outfit; rRect(c, -7.5, -4, 15, 11.5, 5); c.fill(); c.stroke();
+    c.fillStyle = d.trim; rRect(c, -5, -2.5, 10, 3, 1.5); c.fill();
+    c.fillStyle = d.outfit;
+    c.beginPath(); c.ellipse(-8.2, 1.2 - leg * 0.35, 2.6, 4, 0.25, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.beginPath(); c.ellipse(8.2, 1.2 + leg * 0.35, 2.6, 4, -0.25, 0, Math.PI * 2); c.fill(); c.stroke();
+    if (d.style === 'twintails') {
+      c.fillStyle = d.hair;
+      c.beginPath(); c.ellipse(-10.5, -8, 3.8, 6.2, 0.25, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.beginPath(); c.ellipse(10.5, -8, 3.8, 6.2, -0.25, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = '#ff7b7b'; c.fillRect(-10, -13, 3, 2.2); c.fillRect(7, -13, 3, 2.2);
+    } else if (d.style === 'buns') {
+      c.fillStyle = d.hair;
+      c.beginPath(); c.arc(-8.5, -18, 4.2, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.beginPath(); c.arc(8.5, -18, 4.2, 0, Math.PI * 2); c.fill(); c.stroke();
+    }
+    c.fillStyle = d.skin; c.beginPath(); c.arc(0, -11.5, 9.5, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.fillStyle = 'rgba(235,115,115,0.35)';
+    c.beginPath(); c.ellipse(-5.2, -9.2, 2.1, 1.2, 0, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.ellipse(5.2, -9.2, 2.1, 1.2, 0, 0, Math.PI * 2); c.fill();
+    if (scared) {
+      c.fillStyle = '#fff'; c.beginPath(); c.arc(-3.2, -11, 2.4, 0, Math.PI * 2); c.fill(); c.beginPath(); c.arc(3.6, -11, 2.4, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#12151a'; c.beginPath(); c.arc(-3.0, -11, 1.1, 0, Math.PI * 2); c.fill(); c.beginPath(); c.arc(3.8, -11, 1.1, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#69c0ff'; c.beginPath(); c.arc(7.5, -14.5, 1.8, 0, Math.PI * 2); c.fill();
+    } else {
+      c.fillStyle = '#141820';
+      c.beginPath(); c.ellipse(-3.2, -11, 1.7, 2.2, 0, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.ellipse(3.6, -11, 1.7, 2.2, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#fff'; c.fillRect(-3.8, -12.3, 1.2, 1.2); c.fillRect(3.0, -12.3, 1.2, 1.2);
+    }
+    if (d.style === 'glasses') {
+      c.strokeStyle = '#c5d6e3'; c.lineWidth = 1.1;
+      c.beginPath(); c.arc(-3.2, -11, 2.8, 0, Math.PI * 2); c.stroke();
+      c.beginPath(); c.arc(3.6, -11, 2.8, 0, Math.PI * 2); c.stroke();
+      c.beginPath(); c.moveTo(-0.4, -11); c.lineTo(0.8, -11); c.stroke();
+      c.strokeStyle = '#0d1015'; c.lineWidth = 1.6;
+    }
+    c.fillStyle = d.hair;
+    c.beginPath(); c.arc(0, -13.2, 9.7, Math.PI * 1.02, Math.PI * 1.98);
+    c.lineTo(8.5, -13); c.quadraticCurveTo(4, -16.5, 0, -13.5); c.quadraticCurveTo(-4, -16.5, -8.5, -13); c.closePath();
+    c.fill(); c.stroke();
+    c.strokeStyle = d.hairHi; c.lineWidth = 1.4;
+    c.beginPath(); c.arc(0, -14.5, 6.2, Math.PI * 1.18, Math.PI * 1.68); c.stroke();
+    if (d.style === 'cap') {
+      c.strokeStyle = '#0d1015'; c.lineWidth = 1.5; c.fillStyle = '#2f6e49';
+      c.beginPath(); c.arc(0, -14.5, 9.5, Math.PI, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = '#1f4d32'; rRect(c, -12.5, -16.5, 7, 3, 1.5); c.fill(); c.stroke();
+    } else if (d.style === 'curly') {
+      c.fillStyle = d.hair; c.strokeStyle = '#0d1015'; c.lineWidth = 1.3;
+      c.beginPath(); c.arc(-6, -19.5, 3.3, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.beginPath(); c.arc(0, -21, 3.6, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.beginPath(); c.arc(6, -19.5, 3.3, 0, Math.PI * 2); c.fill(); c.stroke();
+    }
+    c.restore();
+  }
+  function drawSleepingStudent(c, pid, bx, by, sz, tSec, scared) {
+    const d = STU_DESIGNS[pid % STU_DESIGNS.length], cx = bx + sz * 0.5, cy = by + sz * 0.34;
+    c.save(); c.strokeStyle = '#0d1015'; c.lineWidth = 1.4;
+    if (d.style === 'twintails') {
+      c.fillStyle = d.hair;
+      c.beginPath(); c.ellipse(cx - 8, cy + 1, 2.8, 4.5, 0.3, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.beginPath(); c.ellipse(cx + 8, cy + 1, 2.8, 4.5, -0.3, 0, Math.PI * 2); c.fill(); c.stroke();
+    } else if (d.style === 'buns') {
+      c.fillStyle = d.hair;
+      c.beginPath(); c.arc(cx - 6.8, cy - 5.2, 3, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.beginPath(); c.arc(cx + 6.8, cy - 5.2, 3, 0, Math.PI * 2); c.fill(); c.stroke();
+    }
+    c.fillStyle = d.skin; c.beginPath(); c.arc(cx, cy, 7.2, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.fillStyle = 'rgba(235,115,115,0.38)';
+    c.beginPath(); c.ellipse(cx - 3.8, cy + 1.8, 1.6, 1, 0, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.ellipse(cx + 3.8, cy + 1.8, 1.6, 1, 0, 0, Math.PI * 2); c.fill();
+    if (scared) {
+      c.fillStyle = '#fff'; c.beginPath(); c.arc(cx - 2.6, cy + 0.5, 2, 0, Math.PI * 2); c.fill(); c.beginPath(); c.arc(cx + 2.6, cy + 0.5, 2, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#12151a'; c.beginPath(); c.arc(cx - 2.6, cy + 0.8, 0.9, 0, Math.PI * 2); c.fill(); c.beginPath(); c.arc(cx + 2.6, cy + 0.8, 0.9, 0, Math.PI * 2); c.fill();
+    } else {
+      c.strokeStyle = '#241b17'; c.lineWidth = 1.3;
+      c.beginPath(); c.arc(cx - 2.6, cy + 0.4, 1.8, 0.15, Math.PI - 0.15); c.stroke();
+      c.beginPath(); c.arc(cx + 2.6, cy + 0.4, 1.8, 0.15, Math.PI - 0.15); c.stroke();
+    }
+    c.fillStyle = d.hair; c.strokeStyle = '#0d1015'; c.lineWidth = 1.3;
+    c.beginPath(); c.arc(cx, cy - 1.2, 7.4, Math.PI * 1.02, Math.PI * 1.98);
+    c.quadraticCurveTo(cx + 3, cy - 4, cx, cy - 1.5); c.quadraticCurveTo(cx - 3, cy - 4, cx - 7, cy - 1); c.closePath();
+    c.fill(); c.stroke();
+    if (!scared) {
+      const zOff = (tSec * 12 + pid * 5) % 14; c.globalAlpha = Math.max(0.2, 1 - zOff / 14);
+      c.fillStyle = '#ffe58f'; c.font = 'bold 9px monospace'; c.textAlign = 'center'; c.fillText('Z', cx + 10, cy - 2 - zOff * 0.65);
+    } else {
+      c.fillStyle = '#ff6b6b'; c.font = 'bold 10px monospace'; c.textAlign = 'center'; c.fillText('!', cx + 9, cy - 5 + Math.sin(tSec * 20) * 1.5);
+    }
+    c.restore();
+  }
+  function drawHunterBoss(c, h, tSec) {
+    const hover = Math.sin(tSec * (h.raging ? 11 : 5)) * 2.5, sc = 1 + Math.min(0.28, (h.level - 1) * 0.032), rg = h.raging;
+    c.save(); c.scale(sc, sc);
+    c.fillStyle = 'rgba(0,0,0,0.55)'; c.beginPath(); c.ellipse(0, 17, 15, 5.5, 0, 0, Math.PI * 2); c.fill();
+    c.translate(0, hover - 2); if (h.facing < 0) c.scale(-1, 1);
+    const cg = c.createLinearGradient(0, -18, 0, 16);
+    cg.addColorStop(0, rg ? '#4a1219' : '#2a222b'); cg.addColorStop(0.55, rg ? '#2b0b10' : '#19141b'); cg.addColorStop(1, '#0b080d');
+    const wv = Math.sin(tSec * 8) * 2.2;
+    c.fillStyle = cg; c.strokeStyle = '#070508'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(-10, -14); c.quadraticCurveTo(-16, 0, -15 + wv, 14); c.lineTo(-8, 11); c.lineTo(-3 + wv * 0.5, 16); c.lineTo(3, 12); c.lineTo(9 - wv * 0.5, 16); c.lineTo(15 - wv, 12); c.quadraticCurveTo(15, -2, 10, -14); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = rg ? '#b8252f' : '#5e1620'; c.beginPath(); c.moveTo(-4,-5); c.lineTo(4,-5); c.lineTo(6,12); c.lineTo(-6,12); c.closePath(); c.fill();
+    if (h.level >= 4) {
+      c.fillStyle = rg ? '#ff4d4f' : '#7a1c24';
+      c.beginPath(); c.moveTo(-13,-7); c.lineTo(-18,-11); c.lineTo(-9,-12); c.closePath(); c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(13,-7); c.lineTo(18,-11); c.lineTo(9,-12); c.closePath(); c.fill(); c.stroke();
+    }
+    c.fillStyle = rg ? '#3d1016' : '#241d26'; c.beginPath(); c.arc(0, -15, 11.5, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.fillStyle = '#070508'; c.beginPath(); c.ellipse(1.2, -14, 7.6, 8.4, 0, 0, Math.PI * 2); c.fill();
+    c.save(); c.shadowColor = rg ? '#ffe066' : '#ff2e3b'; c.shadowBlur = 8; c.fillStyle = rg ? '#fff066' : '#ff3b45';
+    c.beginPath(); c.moveTo(-4.2,-16.2); c.lineTo(-0.5,-14.5); c.lineTo(-3.6,-13.2); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(6.4,-16.2); c.lineTo(2.4,-14.5); c.lineTo(5.6,-13.2); c.closePath(); c.fill(); c.restore();
+    const hg = c.createLinearGradient(0, -32, 0, -18); hg.addColorStop(0, rg ? '#ffe066' : '#ff4d4f'); hg.addColorStop(0.55, '#a61b24'); hg.addColorStop(1, '#2e0d12');
+    c.fillStyle = hg; c.strokeStyle = '#090608'; c.lineWidth = 1.6; const hl = h.level >= 5 ? 1.2 : 1.0;
+    c.beginPath(); c.moveTo(-7,-21); c.quadraticCurveTo(-15*hl,-27*hl,-11*hl,-33*hl); c.quadraticCurveTo(-8*hl,-27*hl,-3.5,-23); c.closePath(); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(7,-21); c.quadraticCurveTo(15*hl,-27*hl,11*hl,-33*hl); c.quadraticCurveTo(8*hl,-27*hl,3.5,-23); c.closePath(); c.fill(); c.stroke();
+    if (h.level >= 7) { c.fillStyle = '#ffd166'; c.beginPath(); c.moveTo(-5,-26); c.lineTo(-3,-32); c.lineTo(0,-28); c.lineTo(3,-32); c.lineTo(5,-26); c.closePath(); c.fill(); c.stroke(); }
+    const lg = h.swiping ? 7 : 0;
+    c.fillStyle = rg ? '#c92a2a' : '#4a1f26'; c.beginPath(); c.arc(10 + lg, -2, 3.8, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.strokeStyle = rg ? '#fff066' : '#ff6b6b'; c.lineWidth = 1.5;
+    for (let k = -1; k <= 1; k++) { c.beginPath(); c.moveTo(12 + lg, -2 + k * 2); c.lineTo(17 + lg, -1 + k * 3.2); c.stroke(); }
+    if (h.swiping) { c.strokeStyle = rg ? '#fff066' : '#ff4d4f'; c.lineWidth = 3; c.beginPath(); c.arc(12, -2, 16, -0.95, 0.95); c.stroke(); }
+    c.restore();
+  }
+  function buildSprites() {
+    const S = 64, atlas = { corridor: [], roomFloor: [], doors: {}, beds: {}, consoles: {}, tech: {} };
+    for (let v = 0; v < 3; v++) atlas.corridor.push(mkC(S, S, (c) => {
+      c.fillStyle = '#151c22'; c.fillRect(0,0,S,S);
+      const g = c.createLinearGradient(0,0,S,S); g.addColorStop(0, v===1?'#1e2730':'#1b242c'); g.addColorStop(1,'#12181e');
+      c.fillStyle = g; rRect(c,2,2,S-4,S-4,4); c.fill();
+      c.strokeStyle = 'rgba(130,160,185,0.1)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(4,S-6); c.lineTo(4,4); c.lineTo(S-6,4); c.stroke();
+    }));
+    for (let v = 0; v < 2; v++) atlas.roomFloor.push(mkC(S, S, (c) => {
+      c.fillStyle = '#2d2119'; c.fillRect(0,0,S,S);
+      const sh = ['#3b2b20','#34251c','#3e2d22','#31231a'];
+      for (let i = 0; i < 4; i++) {
+        const y = i * 16; c.fillStyle = sh[(i+v)%4]; c.fillRect(0,y+1,S,14);
+        c.fillStyle = '#1f1610'; c.fillRect(0,y+15,S,1.5); c.fillRect(((i*23+v*17)%44)+10,y,1.5,16);
+      }
+    }));
+    atlas.wall = mkC(S, S, (c) => {
+      c.fillStyle = '#0c1015'; c.fillRect(0,0,S,S);
+      const g = c.createLinearGradient(0,0,0,42); g.addColorStop(0,'#36434f'); g.addColorStop(1,'#252f38');
+      c.fillStyle = g; c.fillRect(0,0,S,42);
+      c.strokeStyle = 'rgba(12,16,22,0.55)'; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(0,14); c.lineTo(S,14); c.moveTo(0,28); c.lineTo(S,28); c.moveTo(22,0); c.lineTo(22,14); c.moveTo(48,0); c.lineTo(48,14); c.moveTo(10,14); c.lineTo(10,28); c.moveTo(36,14); c.lineTo(36,28); c.stroke();
+      c.fillStyle = 'rgba(180,205,225,0.16)'; c.fillRect(0,0,S,3);
+      c.fillStyle = '#161d24'; c.fillRect(0,42,S,S-42);
+    });
+    atlas.healAltar = mkC(S, S, (c) => {
+      const g = c.createRadialGradient(32,32,4,32,32,30); g.addColorStop(0,'rgba(255,65,75,0.48)'); g.addColorStop(1,'rgba(165,22,32,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(32,32,30,0,Math.PI*2); c.fill();
+      c.strokeStyle = '#d9383a'; c.lineWidth = 2.5; c.beginPath(); c.arc(32,32,23,0,Math.PI*2); c.stroke();
+      c.strokeStyle = '#ff6b6b'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(32,11); c.lineTo(48,32); c.lineTo(32,53); c.lineTo(16,32); c.closePath(); c.stroke();
+      c.fillStyle = '#ff5c5c'; c.beginPath(); c.arc(32,32,5.5,0,Math.PI*2); c.fill();
+    });
+    atlas.hunterSpawn = mkC(S, S, (c) => {
+      c.fillStyle = '#120a0d'; rRect(c,4,4,S-8,S-8,6); c.fill();
+      c.fillStyle = '#261f24'; for (let x=12;x<=48;x+=12) c.fillRect(x,6,5,S-12);
+      c.strokeStyle = '#5c1f27'; c.lineWidth = 3; rRect(c,5,5,S-10,S-10,5); c.stroke();
+    });
+    const dT = [null,{m:'#7a4e2d',h:'#a36b41',f:'#4a2e18',t:'#9aa5ad'},{m:'#8a5934',h:'#b57848',f:'#4d3019',t:'#6a7885'},{m:'#576570',h:'#7d8e9c',f:'#2a323a',t:'#a7b8c7'},{m:'#425566',h:'#648099',f:'#1f2933',t:'#d4a948'},{m:'#2f4357',h:'#4b6b8a',f:'#17222e',t:'#e8b343'},{m:'#274d4a',h:'#3f7a75',f:'#142927',t:'#56d1c0',g:'#38d9c0'},{m:'#8f6924',h:'#cf9d3c',f:'#4a330e',t:'#ffe082',g:'#ffd166'},{m:'#244861',h:'#3c7aa6',f:'#112533',t:'#7ef2e2',g:'#5be8ff'},{m:'#b38222',h:'#ffd257',f:'#593d0b',t:'#fff6cc',g:'#ffe58f'}];
+    for (let lv=1;lv<=9;lv++) { const p = dT[lv]; atlas.doors[lv] = mkC(S, S, (c) => {
+      c.fillStyle = p.f; rRect(c,2,2,S-4,S-4,6); c.fill();
+      const g = c.createLinearGradient(0,6,0,S-6); g.addColorStop(0,p.h); g.addColorStop(1,p.m);
+      c.fillStyle = g; rRect(c,7,7,S-14,S-14,4); c.fill(); c.strokeStyle = '#0c1015'; c.lineWidth = 2; c.stroke();
+      if (lv >= 6 && p.g) { c.strokeStyle = p.t; c.lineWidth = 2.6; c.beginPath(); c.moveTo(32,14); c.lineTo(45,32); c.lineTo(32,50); c.lineTo(19,32); c.closePath(); c.stroke(); }
+      else if (lv >= 3) { c.fillStyle = p.t; for (const rx of [12,50]) for (const ry of [12,32,50]) { c.beginPath(); c.arc(rx,ry,2.5,0,Math.PI*2); c.fill(); } }
+      c.fillStyle = p.t; rRect(c,S-18,28,7,9,2); c.fill();
+    }); }
+    const bT = [null,{f:'#70492a',b:'#4c6d82',s:'#6f93ab',h:'#d9dfe3'},{f:'#5c6975',b:'#3c7a6e',s:'#63a698',h:'#e3ebed'},{f:'#8a5832',b:'#9c4c44',s:'#cc746a',h:'#f5ece1'},{f:'#94622b',b:'#3c6e9c',s:'#6ba0d1',h:'#f7f2e8'},{f:'#495c6e',b:'#b57428',s:'#e3a54d',h:'#faf6ed'},{f:'#a87c29',b:'#2d8278',s:'#5be0d0',h:'#fff9eb'},{f:'#d9a42e',b:'#b82e35',s:'#ff7076',h:'#fffdf2'},{f:'#2a6a82',b:'#249c8e',s:'#7ef2e2',h:'#e6fcff'},{f:'#edb834',b:'#d9483b',s:'#ffe58f',h:'#ffffff'}];
+    for (let lv=1;lv<=9;lv++) { const p = bT[lv]; atlas.beds[lv] = mkC(S, S, (c) => {
+      c.fillStyle = 'rgba(0,0,0,0.42)'; rRect(c,7,7,S-10,S-8,8); c.fill();
+      c.fillStyle = p.f; c.strokeStyle = '#0e1116'; c.lineWidth = 2.5; rRect(c,5,4,S-10,S-8,7); c.fill(); c.stroke();
+      c.fillStyle = p.h; rRect(c,10,10,S-20,S-18,4); c.fill();
+      c.fillStyle = '#fff'; rRect(c,14,12,S-28,14,6); c.fill();
+      c.fillStyle = p.b; c.strokeStyle = '#0e1116'; c.lineWidth = 2; rRect(c,9,25,S-18,S-33,5); c.fill(); c.stroke();
+      c.fillStyle = p.s; c.fillRect(11,27,S-22,6);
+    }); }
+    const cG = [null,'#38d9c0','#63e69e','#69c0ff','#ffd166','#ff8566'];
+    for (let lv=1;lv<=5;lv++) atlas.consoles[lv] = mkC(S, S, (c) => {
+      c.fillStyle = lv>=4?'#394857':'#2a343e'; c.strokeStyle = '#0b0f14'; c.lineWidth = 2.4; rRect(c,11,8,42,46,7); c.fill(); c.stroke();
+      c.fillStyle = '#0d1b20'; rRect(c,16,13,32,22,4); c.fill();
+      c.fillStyle = cG[lv]; c.beginPath(); c.moveTo(34,15); c.lineTo(25,25); c.lineTo(31,25); c.lineTo(29,33); c.lineTo(39,23); c.lineTo(33,23); c.closePath(); c.fill();
+      c.fillStyle = '#ff5c5c'; c.beginPath(); c.arc(23,44,4,0,Math.PI*2); c.fill();
+    });
+    atlas.tech.repair = mkC(S,S,(c)=>{ c.fillStyle='#3c4854'; c.strokeStyle='#0b0f14'; c.lineWidth=2.4; rRect(c,8,14,48,36,6); c.fill(); c.stroke(); c.fillStyle='#52c47b'; rRect(c,27,20,10,24,2); c.fill(); rRect(c,20,27,24,10,2); c.fill(); });
+    atlas.tech.atm = mkC(S,S,(c)=>{ c.fillStyle='#5e4b22'; c.strokeStyle='#0b0f14'; c.lineWidth=2.4; rRect(c,12,8,40,46,7); c.fill(); c.stroke(); c.fillStyle='#1b160d'; rRect(c,17,14,30,20,4); c.fill(); c.fillStyle='#ffd166'; c.font='bold 17px monospace'; c.textAlign='center'; c.fillText('¥',32,30); });
+    atlas.tech.fridge = mkC(S,S,(c)=>{ const g=c.createLinearGradient(12,8,52,54); g.addColorStop(0,'#c2ecf7'); g.addColorStop(1,'#5d9eb3'); c.fillStyle=g; c.strokeStyle='#10222b'; c.lineWidth=2.4; rRect(c,13,8,38,46,8); c.fill(); c.stroke(); c.beginPath(); c.moveTo(13,28); c.lineTo(51,28); c.stroke(); });
+    atlas.tech.thorns = mkC(S,S,(c)=>{ c.fillStyle='#33424d'; c.strokeStyle='#0b0f14'; c.lineWidth=2.4; c.beginPath(); c.arc(32,32,19,0,Math.PI*2); c.fill(); c.stroke(); c.strokeStyle='#7ef2e2'; c.lineWidth=2.6; for(let i=0;i<8;i++){const a=(i/8)*Math.PI*2; c.beginPath(); c.moveTo(32+Math.cos(a)*10,32+Math.sin(a)*10); c.lineTo(32+Math.cos(a)*25,32+Math.sin(a)*25); c.stroke();} });
+    atlas.tech.talisman = mkC(S,S,(c)=>{ c.fillStyle='#4a261d'; c.strokeStyle='#0e0908'; c.lineWidth=2.2; rRect(c,12,40,40,14,4); c.fill(); c.stroke(); c.fillStyle='#f2c34b'; rRect(c,20,8,24,38,3); c.fill(); c.stroke(); c.strokeStyle='#c92a2a'; c.lineWidth=2.6; c.beginPath(); c.moveTo(26,15); c.lineTo(38,15); c.moveTo(32,13); c.lineTo(32,39); c.moveTo(25,25); c.lineTo(39,25); c.stroke(); });
+    return atlas;
+  }
+
+  // ================= RETRO AUDIO =================
+  const AUDIO = {
+    ctx: null, muted: false, lastShoot: 0, lastHit: 0,
+    unlock() { if (!this.ctx) { const A = window.AudioContext || window.webkitAudioContext; if (A) this.ctx = new A(); } if (this.ctx?.state === 'suspended') this.ctx.resume().catch(() => {}); },
+    tone(type, f0, f1, dur, vol, delay = 0) {
+      if (this.muted || !this.ctx) return;
+      const t = this.ctx.currentTime + delay, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = type; o.frequency.setValueAtTime(f0, t);
+      if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + dur + 0.01);
+    },
+    shoot(lv) { const n = performance.now(); if (n - this.lastShoot < 85) return; this.lastShoot = n; this.tone('square', 420 + lv * 45, 220, 0.06, 0.035); },
+    doorHit() { const n = performance.now(); if (n - this.lastHit < 140) return; this.lastHit = n; this.tone('triangle', 120, 42, 0.13, 0.13); },
+    build() { this.tone('square', 330, 330, 0.06, 0.06, 0); this.tone('square', 495, 495, 0.08, 0.06, 0.06); },
+    lightsOut() { this.tone('sawtooth', 180, 52, 0.6, 0.13); },
+    levelUp() { this.tone('sawtooth', 110, 110, 0.14, 0.11, 0); this.tone('sawtooth', 146, 146, 0.2, 0.12, 0.14); },
+  };
+
+  // ================= HIGH-RES RENDERER =================
+  const sprites = buildSprites();
+  const canvas = document.getElementById('game-canvas');
+  const ctx = canvas.getContext('2d');
+  const heroCanvas = document.getElementById('hero-showcase');
+  const heroCtx = heroCanvas ? heroCanvas.getContext('2d') : null;
+  const mapData = M.buildBaseMap();
+  const staticCanvas = (() => {
+    const T = C.TILE_SIZE * 2, off = document.createElement('canvas');
+    off.width = C.MAP_COLS * T; off.height = C.MAP_ROWS * T;
+    const octx = off.getContext('2d'); octx.imageSmoothingEnabled = true;
+    for (let y = 0; y < C.MAP_ROWS; y++) for (let x = 0; x < C.MAP_COLS; x++) {
+      const t = mapData.grid[y][x], px = x * T, py = y * T;
+      if (t === C.TILE.WALL) octx.drawImage(sprites.wall, px, py, T, T);
+      else if (t === C.TILE.ROOM_FLOOR || t === C.TILE.BED) octx.drawImage(sprites.roomFloor[(x + y) % 2], px, py, T, T);
+      else {
+        octx.drawImage(sprites.corridor[(x * 7 + y * 13) % 3], px, py, T, T);
+        if (t === C.TILE.HEAL_ALTAR) octx.drawImage(sprites.healAltar, px, py, T, T);
+        else if (t === C.TILE.HUNTER_SPAWN) octx.drawImage(sprites.hunterSpawn, px, py, T, T);
+      }
+    }
+    for (let y = 1; y < C.MAP_ROWS; y++) for (let x = 0; x < C.MAP_COLS; x++) {
+      if (mapData.grid[y][x] !== C.TILE.WALL && mapData.grid[y - 1][x] === C.TILE.WALL) {
+        const g = octx.createLinearGradient(0, y * T, 0, y * T + 18); g.addColorStop(0, 'rgba(0,0,0,0.45)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+        octx.fillStyle = g; octx.fillRect(x * T, y * T, T, 18);
+      }
+    }
+    const rugs = ['#5c2c2c','#2d4a57','#4a3d29','#3d2c4a','#5c4324','#2b4a3d'];
+    octx.font = 'bold 22px monospace'; octx.textAlign = 'center';
+    for (const r of mapData.rooms) {
+      octx.fillStyle = rugs[r.id % 6]; octx.globalAlpha = 0.52;
+      octx.fillRect((r.bedX - 0.15) * T, (r.bedY + 0.15) * T, T * 1.3, T * 1.15); octx.globalAlpha = 1;
+      const cx = ((r.x1 + r.x2 + 1) / 2) * T, wy = (r.doorY < r.y1 ? r.y2 + 1 : r.y1 - 1) * T + 28;
+      const lw = Math.max(116, r.name.length * 20 + 28);
+      octx.fillStyle = '#0c1015'; octx.fillRect(cx - lw / 2, wy - 20, lw, 30);
+      octx.strokeStyle = '#364452'; octx.lineWidth = 2; octx.strokeRect(cx - lw / 2, wy - 20, lw, 30);
+      octx.fillStyle = '#c2d0dc'; octx.fillText(r.name, cx, wy + 4);
+    }
+    return off;
+  })();
+
+  const cam = { x: (C.MAP_COLS * C.TILE_SIZE) / 2, y: (C.MAP_ROWS * C.TILE_SIZE) / 2, scale: 1, follow: false };
+  let viewW = 1, viewH = 1, dpr = 1;
+  const particles = [], floats = [], sosRings = [], interpS = new Map(), projTrails = new Map();
+  let interpH = null, shakeT = 0, shakeMag = 0, flashAmt = 0, hoverTile = null, selectedTile = null;
+
+  function resizeCanvas() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    viewW = Math.max(1, rect.width); viewH = Math.max(1, rect.height);
+    canvas.width = Math.floor(viewW * dpr); canvas.height = Math.floor(viewH * dpr);
+  }
+  function screenToTile(cx, cy) {
+    const rect = canvas.getBoundingClientRect();
+    const wx = ((cx - rect.left) - viewW / 2) / cam.scale + cam.x;
+    const wy = ((cy - rect.top) - viewH / 2) / cam.scale + cam.y;
+    return { tx: Math.floor(wx / C.TILE_SIZE), ty: Math.floor(wy / C.TILE_SIZE), wx: wx / C.TILE_SIZE, wy: wy / C.TILE_SIZE };
+  }
+  function spawnPt(tx, ty, col, n, spd) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, s = (0.4 + Math.random() * 0.8) * spd * 18;
+      particles.push({ x: tx * C.TILE_SIZE, y: ty * C.TILE_SIZE, vx: Math.cos(a) * s, vy: Math.sin(a) * s, sz: 2.4 + Math.random() * 2.5, col, life: 0.35, max: 0.45 });
+    }
+  }
+  function spawnTxt(tx, ty, txt, col, sz = 12) { floats.push({ x: tx * C.TILE_SIZE, y: ty * C.TILE_SIZE, txt, col, sz, life: 0.9 }); }
+  function drawBar(x, y, w, h, pct, col) {
+    ctx.fillStyle = '#090c10'; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+    ctx.fillStyle = '#252c35'; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = col; ctx.fillRect(x, y, Math.round(w * Math.max(0, Math.min(1, pct))), h);
+  }
+  function drawBadge(cx, y, txt, col) {
+    ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#07090c'; ctx.fillText(txt, cx + 1, y + 1);
+    ctx.fillStyle = col; ctx.fillText(txt, cx, y);
+  }
+
+  function renderHeroShowcase(tSec) {
+    if (!heroCtx || !$('screen-home').classList.contains('active')) return;
+    heroCtx.clearRect(0, 0, 640, 92);
+    // Left: Boss Hunter looming
+    heroCtx.save(); heroCtx.translate(108, 56); heroCtx.scale(1.35, 1.35);
+    drawHunterBoss(heroCtx, { level: 5, facing: 1, raging: Math.floor(tSec / 3) % 2 === 1, swiping: (tSec % 1.4) < 0.25 }, tSec);
+    heroCtx.restore();
+    // Middle: Rune door barrier
+    heroCtx.drawImage(sprites.doors[8], 188, 18, 54, 54);
+    // Right: All 6 cute chibi students
+    for (let i = 0; i < 6; i++) {
+      heroCtx.save(); heroCtx.translate(295 + i * 56, 62); heroCtx.scale(1.25, 1.25);
+      drawChibiStudent(heroCtx, i, tSec + i * 0.4, -1, true, i === 0);
+      heroCtx.restore();
+    }
+  }
+
+  function renderFrame(snap, dt, tSec) {
+    if (!viewW || !viewH) resizeCanvas();
+    ctx.save(); ctx.scale(dpr, dpr); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.fillStyle = '#080b0f'; ctx.fillRect(0, 0, viewW, viewH);
+    if (!snap) { ctx.restore(); return; }
+
+    const wW = C.MAP_COLS * C.TILE_SIZE, wH = C.MAP_ROWS * C.TILE_SIZE;
+    const fit = Math.min((viewW - 12) / wW, (viewH - 12) / wH);
+    if (viewW < 740 || cam.follow) {
+      const ts = Math.max(fit, viewW < 740 ? 1.08 : 1.38);
+      cam.scale += (ts - cam.scale) * Math.min(1, dt * 8);
+      let fx = wW / 2, fy = wH / 2;
+      if (snap.hunter.id === 'me') { fx = snap.hunter.x * C.TILE_SIZE; fy = snap.hunter.y * C.TILE_SIZE; }
+      else {
+        const me = snap.students.find((s) => s.id === 'me');
+        if (me?.alive) {
+          if (me.inBed && me.roomId !== null) { const d = mapData.rooms[me.roomId]; fx = ((d.x1 + d.x2 + 1) / 2) * C.TILE_SIZE; fy = ((d.y1 + d.y2 + 1) / 2) * C.TILE_SIZE; }
+          else { fx = me.x * C.TILE_SIZE; fy = me.y * C.TILE_SIZE; }
+        }
+      }
+      cam.x += (fx - cam.x) * Math.min(1, dt * 7); cam.y += (fy - cam.y) * Math.min(1, dt * 7);
+    } else {
+      cam.scale += (Math.min(fit, 1.38) - cam.scale) * Math.min(1, dt * 10);
+      cam.x += (wW / 2 - cam.x) * Math.min(1, dt * 10); cam.y += (wH / 2 - cam.y) * Math.min(1, dt * 10);
+    }
+
+    if (shakeT > 0) shakeT = Math.max(0, shakeT - dt);
+    if (flashAmt > 0) flashAmt = Math.max(0, flashAmt - dt * 1.4);
+    const sx = shakeT > 0 ? (Math.random() - 0.5) * 2 * shakeMag : 0;
+    const sy = shakeT > 0 ? (Math.random() - 0.5) * 2 * shakeMag : 0;
+
+    ctx.save();
+    ctx.translate(viewW / 2 + sx, viewH / 2 + sy); ctx.scale(cam.scale, cam.scale); ctx.translate(-cam.x, -cam.y);
+    ctx.drawImage(staticCanvas, 0, 0, wW, wH);
+
+    const meS = snap.students.find((s) => s.id === 'me');
+    const myRid = meS?.inBed ? meS.roomId : null;
+    if (snap.phase === C.PHASE.PREP && meS?.alive && !meS.inBed) {
+      const p = 0.4 + 0.38 * Math.sin(tSec * 6);
+      for (const r of snap.rooms) if (!r.ownerId) {
+        const d = mapData.rooms[r.id];
+        ctx.strokeStyle = `rgba(255,209,102,${p})`; ctx.lineWidth = 2;
+        ctx.strokeRect(d.bedX * C.TILE_SIZE + 2, d.bedY * C.TILE_SIZE + 2, C.TILE_SIZE - 4, C.TILE_SIZE - 4);
+        ctx.fillStyle = `rgba(232,168,56,${p * 0.14})`;
+        ctx.fillRect(d.x1 * C.TILE_SIZE, d.y1 * C.TILE_SIZE, (d.x2 - d.x1 + 1) * C.TILE_SIZE, (d.y2 - d.y1 + 1) * C.TILE_SIZE);
+      }
+    }
+    if (myRid !== null) {
+      const d = mapData.rooms[myRid];
+      ctx.strokeStyle = 'rgba(232,168,56,0.6)'; ctx.lineWidth = 2;
+      ctx.strokeRect(d.x1 * C.TILE_SIZE - 1, d.y1 * C.TILE_SIZE - 1, (d.x2 - d.x1 + 1) * C.TILE_SIZE + 2, (d.y2 - d.y1 + 1) * C.TILE_SIZE + 2);
+    }
+
+    for (const r of snap.rooms) {
+      const d = mapData.rooms[r.id];
+      ctx.drawImage(sprites.beds[r.bedLevel] || sprites.beds[1], d.bedX * C.TILE_SIZE, d.bedY * C.TILE_SIZE, C.TILE_SIZE, C.TILE_SIZE);
+      if (r.ownerId) {
+        const o = snap.students.find((s) => s.id === r.ownerId);
+        if (o?.alive && o.inBed) drawSleepingStudent(ctx, o.paletteId, d.bedX * C.TILE_SIZE, d.bedY * C.TILE_SIZE, C.TILE_SIZE, tSec, r.underAttack);
+        drawBadge(d.bedX * C.TILE_SIZE + 16, d.bedY * C.TILE_SIZE + 31, `Lv${r.bedLevel}`, '#ffd166');
+      }
+      const dx = d.doorX * C.TILE_SIZE, dy = d.doorY * C.TILE_SIZE;
+      if (r.doorBroken) { ctx.fillStyle = '#3d2817'; ctx.fillRect(dx+4,dy+6,9,4); ctx.fillRect(dx+17,dy+20,10,4); }
+      else if (r.doorLocked) {
+        ctx.drawImage(sprites.doors[r.doorLevel] || sprites.doors[1], dx, dy, C.TILE_SIZE, C.TILE_SIZE);
+        const pct = r.doorHp / r.doorMaxHp;
+        if (pct < 0.7) {
+          ctx.strokeStyle = 'rgba(10,12,16,0.85)'; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(dx+8,dy+10); ctx.lineTo(dx+15,dy+16); ctx.lineTo(dx+12,dy+23);
+          if (pct < 0.35) { ctx.moveTo(dx+24,dy+8); ctx.lineTo(dx+17,dy+16); ctx.lineTo(dx+23,dy+25); }
+          ctx.stroke();
+        }
+        if (r.underAttack && Math.floor(tSec * 16) % 2 === 0) { ctx.fillStyle = 'rgba(220,50,55,0.42)'; ctx.fillRect(dx+2,dy+2,C.TILE_SIZE-4,C.TILE_SIZE-4); }
+        if (r.repairing) { ctx.strokeStyle = '#63e69e'; ctx.lineWidth = 2; ctx.strokeRect(dx+1,dy+1,C.TILE_SIZE-2,C.TILE_SIZE-2); }
+        if (pct < 1 || r.id === myRid || r.underAttack) drawBar(dx + 2, dy - 6, C.TILE_SIZE - 4, 4, pct, pct < 0.35 ? '#ff4d4f' : '#52c47b');
+        drawBadge(dx + 16, dy + 31, `门${r.doorLevel}`, '#d6e2ed');
+      } else { ctx.fillStyle = 'rgba(232,168,56,0.14)'; ctx.fillRect(dx+4,dy+4,C.TILE_SIZE-8,C.TILE_SIZE-8); }
+
+      for (const b of r.buildings) {
+        const bx = b.x * C.TILE_SIZE, by = b.y * C.TILE_SIZE;
+        if (b.type === 'turret') {
+          const bCol = [null,'#b89c6a','#d49844','#e87338','#56c7b8','#38d9c0','#69c0ff','#ffe58f'][b.level] || '#b89c6a';
+          const cx = bx + 16, cy = by + 16;
+          ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.ellipse(cx, cy+9, 12, 5, 0, 0, Math.PI*2); ctx.fill();
+          ctx.fillStyle = b.level>=5?'#1f4240':'#2f3a45'; ctx.strokeStyle = '#0b0f14'; ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.arc(cx, cy, 11.5, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+          ctx.save(); ctx.translate(cx, cy); ctx.rotate(b.angle || 0);
+          ctx.fillStyle = bCol; ctx.strokeStyle = '#0b0f14'; ctx.lineWidth = 1.5;
+          if (b.level >= 2) { ctx.fillRect(2,-5,13,3.8); ctx.strokeRect(2,-5,13,3.8); ctx.fillRect(2,1.2,13,3.8); ctx.strokeRect(2,1.2,13,3.8); }
+          else { ctx.fillRect(2,-3.2,12,6.4); ctx.strokeRect(2,-3.2,12,6.4); }
+          ctx.beginPath(); ctx.arc(0,0,6.2,0,Math.PI*2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = b.level>=4?'#fff':'#252d36'; ctx.beginPath(); ctx.arc(0,0,2.4,0,Math.PI*2); ctx.fill();
+          ctx.restore();
+          if (b.disabled) { ctx.strokeStyle = '#7ef2e2'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, 13, 0, Math.PI*2); ctx.stroke(); }
+          drawBadge(cx, by + 31, `炮${b.level}`, bCol);
+        } else if (b.type === 'console') {
+          ctx.drawImage(sprites.consoles[b.level] || sprites.consoles[1], bx, by, C.TILE_SIZE, C.TILE_SIZE);
+          drawBadge(bx + 16, by + 31, `Lv${b.level}`, '#7ef2e2');
+        } else if (sprites.tech[b.type]) {
+          ctx.drawImage(sprites.tech[b.type], bx, by, C.TILE_SIZE, C.TILE_SIZE);
+        }
+      }
+      if (r.ownerName) {
+        const o = snap.students.find((s) => s.id === r.ownerId);
+        ctx.font = 'bold 10px monospace'; ctx.textAlign = 'left';
+        ctx.fillStyle = o?.alive ? (r.id === myRid ? '#ffd166' : '#b8c7d4') : '#754b4b';
+        ctx.fillText(o?.alive ? r.ownerName : `${r.ownerName}(淘汰)`, d.x1 * C.TILE_SIZE + 4, d.y1 * C.TILE_SIZE + 11);
+      }
+    }
+
+    if (myRid !== null) {
+      const md = mapData.rooms[myRid];
+      const box = (t, col) => {
+        if (!t) return;
+        const ok = (t.tx >= md.x1 && t.tx <= md.x2 && t.ty >= md.y1 && t.ty <= md.y2) || (t.tx === md.doorX && t.ty === md.doorY);
+        if (ok) { ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.strokeRect(t.tx * C.TILE_SIZE + 1, t.ty * C.TILE_SIZE + 1, C.TILE_SIZE - 2, C.TILE_SIZE - 2); }
+      };
+      box(hoverTile, 'rgba(255,209,102,0.55)'); box(selectedTile, '#ffd166');
+    }
+
+    for (const s of snap.students) {
+      if (!s.alive || s.inBed) continue;
+      let p = interpS.get(s.id), walking = false;
+      if (!p) { p = { x: s.x, y: s.y }; interpS.set(s.id, p); }
+      else { walking = Math.hypot(s.x - p.x, s.y - p.y) > 0.015; p.x += (s.x - p.x) * Math.min(1, dt * 16); p.y += (s.y - p.y) * Math.min(1, dt * 16); }
+      const px = p.x * C.TILE_SIZE, py = p.y * C.TILE_SIZE;
+      const scared = snap.hunter?.active && Math.hypot(snap.hunter.x - s.x, snap.hunter.y - s.y) < 6;
+      ctx.save(); ctx.translate(px, py); drawChibiStudent(ctx, s.paletteId, tSec, s.facing, walking, scared); ctx.restore();
+      ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#07090d'; ctx.fillText(s.name, px + 1, py - 24);
+      ctx.fillStyle = s.id === 'me' ? '#ffd166' : '#e0eaf5'; ctx.fillText(s.name, px, py - 25);
+    }
+
+    const h = snap.hunter;
+    if (h?.alive) {
+      if (!interpH) interpH = { x: h.x, y: h.y }; else { interpH.x += (h.x - interpH.x) * Math.min(1, dt * 16); interpH.y += (h.y - interpH.y) * Math.min(1, dt * 16); }
+      const hx = interpH.x * C.TILE_SIZE, hy = interpH.y * C.TILE_SIZE;
+      const g = ctx.createRadialGradient(hx, hy, 5, hx, hy, h.raging ? 44 : 30);
+      g.addColorStop(0, h.raging ? 'rgba(255,59,69,0.58)' : 'rgba(185,24,38,0.38)'); g.addColorStop(1, 'rgba(185,24,38,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(hx, hy, h.raging ? 44 : 30, 0, Math.PI * 2); ctx.fill();
+      ctx.save(); ctx.translate(hx, hy); if (!h.active) ctx.globalAlpha = 0.5; drawHunterBoss(ctx, h, tSec); ctx.restore();
+      if (h.stunned) { ctx.fillStyle = '#ffd166'; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillText('★ 镇魂定身 ★', hx, hy - 44); }
+      drawBar(hx - 24, hy - 37, 48, 5, h.hp / h.maxHp, '#e03131');
+      ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#07090d'; ctx.fillText(`Lv.${h.level} ${h.name}`, hx + 1, hy - 40);
+      ctx.fillStyle = '#ff8787'; ctx.fillText(`Lv.${h.level} ${h.name}`, hx, hy - 41);
+    }
+
+    const liveP = new Set();
+    for (const p of snap.projectiles) {
+      liveP.add(p.id);
+      const px = p.x * C.TILE_SIZE, py = p.y * C.TILE_SIZE;
+      let tr = projTrails.get(p.id); if (!tr) { tr = []; projTrails.set(p.id, tr); }
+      tr.push({ x: px, y: py }); if (tr.length > 5) tr.shift();
+      if (tr.length >= 2) {
+        ctx.strokeStyle = p.color; ctx.lineCap = 'round'; ctx.lineWidth = p.level >= 5 ? 4.5 : 3; ctx.globalAlpha = 0.55;
+        ctx.beginPath(); ctx.moveTo(tr[0].x, tr[0].y); for (let i = 1; i < tr.length; i++) ctx.lineTo(tr[i].x, tr[i].y); ctx.stroke(); ctx.globalAlpha = 1;
+      }
+      ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(px, py, p.level >= 5 ? 4.2 : 3.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(px, py, 1.8, 0, Math.PI * 2); ctx.fill();
+    }
+    for (const id of projTrails.keys()) if (!liveP.has(id)) projTrails.delete(id);
+
+    ctx.fillStyle = snap.phase === C.PHASE.PREP ? 'rgba(8,12,18,0.14)' : `rgba(4,7,12,${0.27 + 0.02 * Math.sin(tSec * 3.1)})`;
+    ctx.fillRect(0, 0, wW, wH);
+    if (snap.phase !== C.PHASE.PREP) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (const sc of [{ x: 10, y: 10.5 }, { x: 21, y: 10.5 }]) {
+        const lg = ctx.createRadialGradient(sc.x*C.TILE_SIZE, sc.y*C.TILE_SIZE, 4, sc.x*C.TILE_SIZE, sc.y*C.TILE_SIZE, 95);
+        lg.addColorStop(0, 'rgba(120,200,220,0.09)'); lg.addColorStop(1, 'rgba(120,200,220,0)');
+        ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(sc.x*C.TILE_SIZE, sc.y*C.TILE_SIZE, 95, 0, Math.PI*2); ctx.fill();
+      }
+      for (const r of snap.rooms) if (r.ownerId && !r.doorBroken) {
+        const d = mapData.rooms[r.id], gx = (d.bedX + 0.5) * C.TILE_SIZE, gy = (d.bedY + 0.5) * C.TILE_SIZE;
+        const gr = ctx.createRadialGradient(gx, gy, 8, gx, gy, 118);
+        gr.addColorStop(0, 'rgba(245,185,72,0.18)'); gr.addColorStop(1, 'rgba(245,185,72,0)');
+        ctx.fillStyle = gr; ctx.fillRect(d.x1 * C.TILE_SIZE, d.y1 * C.TILE_SIZE, (d.x2 - d.x1 + 1) * C.TILE_SIZE, (d.y2 - d.y1 + 1) * C.TILE_SIZE);
+      }
+      ctx.restore();
+    }
+
+    for (let i = sosRings.length - 1; i >= 0; i--) {
+      const rg = sosRings[i]; rg.age += dt; if (rg.age >= 3.5) { sosRings.splice(i, 1); continue; }
+      const p = rg.age % 1; ctx.strokeStyle = `rgba(255,92,92,${1 - p})`; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(rg.x * C.TILE_SIZE, rg.y * C.TILE_SIZE, 10 + p * 65, 0, Math.PI * 2); ctx.stroke();
+    }
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i]; pt.life -= dt; if (pt.life <= 0) { particles.splice(i, 1); continue; }
+      pt.x += pt.vx * dt; pt.y += pt.vy * dt; ctx.globalAlpha = Math.max(0, pt.life / pt.max);
+      ctx.fillStyle = pt.col; ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.sz * 0.55, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    for (let i = floats.length - 1; i >= 0; i--) {
+      const ft = floats[i]; ft.life -= dt; if (ft.life <= 0) { floats.splice(i, 1); continue; }
+      ft.y -= 26 * dt; ctx.globalAlpha = Math.min(1, ft.life * 2); ctx.font = `bold ${ft.sz}px monospace`; ctx.textAlign = 'center';
+      ctx.fillStyle = '#090c10'; ctx.fillText(ft.txt, ft.x + 1, ft.y + 1);
+      ctx.fillStyle = ft.col; ctx.fillText(ft.txt, ft.x, ft.y);
+    }
+    ctx.globalAlpha = 1; ctx.restore();
+    if (flashAmt > 0) { ctx.fillStyle = `rgba(140,15,20,${flashAmt * 0.35})`; ctx.fillRect(0, 0, viewW, viewH); }
+    ctx.restore();
+  }
+
+  // ================= CONTROLLER =================
+  const $ = (id) => document.getElementById(id);
+  let engine = null, snapshot = null, tickTimer = null, lastOpts = null, resultShown = false, lastPopSig = null;
+  const keys = new Set(); let joyVec = { dx: 0, dy: 0 };
+
+  ['pointerdown', 'keydown'].forEach((ev) => window.addEventListener(ev, () => AUDIO.unlock(), { once: true }));
+
+  function showToast(txt) {
+    const st = $('toast-stack'), el = document.createElement('div');
+    el.className = 'toast-msg'; el.textContent = txt; st.appendChild(el);
+    while (st.children.length > 4) st.removeChild(st.firstChild);
+    setTimeout(() => el.remove(), 3000);
+  }
+
+  function startMatch(opts) {
+    AUDIO.unlock();
+    lastOpts = { ...opts, playerName: $('input-nickname').value.trim() || '熬夜王' };
+    if (tickTimer) clearInterval(tickTimer);
+    engine = new LocalGameEngine(lastOpts);
+    snapshot = engine.getSnapshot();
+    resultShown = false; selectedTile = null; lastPopSig = null;
+    interpS.clear(); interpH = null;
+    $('build-popover').classList.remove('open');
+    $('modal-result').classList.remove('open');
+    $('screen-home').classList.remove('active');
+    $('screen-game').classList.add('active');
+    setTimeout(resizeCanvas, 0);
+    updateHud();
+
+    let lastT = performance.now();
+    tickTimer = setInterval(() => {
+      if (!engine) return;
+      const now = performance.now(), dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
+      engine.tick(dt);
+      snapshot = engine.getSnapshot();
+      const myS = snapshot.students.find((s) => s.id === 'me');
+      const myRid = myS?.inBed ? myS.roomId : null;
+      for (const ev of snapshot.events) {
+        if (ev.type === 'toast') showToast(ev.text);
+        else if (ev.type === 'lights_out') { flashAmt = 1; shakeT = 0.4; shakeMag = 6; AUDIO.lightsOut(); }
+        else if (ev.type === 'shoot') { if (ev.roomId === myRid || Math.random() < 0.35) AUDIO.shoot(ev.level); spawnPt(ev.x, ev.y, '#ffd166', 3, 2.5); }
+        else if (ev.type === 'hit_hunter') { spawnPt(ev.x, ev.y, ev.color || '#ff5c5c', 5, 3); spawnTxt(ev.x, ev.y - 0.5, `-${ev.dmg}`, ev.color || '#ffd166'); }
+        else if (ev.type === 'hit_door') { if (ev.roomId === myRid) { AUDIO.doorHit(); shakeT = 0.12; shakeMag = 4; } spawnPt(ev.x, ev.y, '#d97736', 5, 3); spawnTxt(ev.x, ev.y - 0.4, `-${ev.dmg}`, '#ff5c5c'); }
+        else if (ev.type === 'build') { if (ev.roomId === myRid) AUDIO.build(); spawnPt(ev.x, ev.y, '#38d9c0', 8, 2.5); spawnTxt(ev.x, ev.y - 0.4, `Lv.${ev.level}`, '#7ef2e2'); }
+        else if (ev.type === 'level_up') { AUDIO.levelUp(); spawnTxt(ev.x, ev.y - 0.8, `猛鬼 Lv.${ev.level}!`, '#ff5c5c', 15); }
+        else if (ev.type === 'sos_ping') { sosRings.push({ x: ev.x, y: ev.y, age: 0 }); }
+        else if (ev.type === 'talisman_stun') { spawnTxt(ev.x, ev.y - 0.8, '镇魂定身!', '#ffd166', 14); }
+        else if (ev.type === 'rage') { spawnTxt(ev.x, ev.y - 0.8, '狂暴!', '#ff5252', 14); }
+        else if (ev.type === 'terror') { spawnTxt(ev.x, ev.y - 0.8, '震慑EMP!', '#7ef2e2', 14); }
+      }
+      updateHud();
+      if (selectedTile) renderPopover(selectedTile.tx, selectedTile.ty);
+      if (snapshot.phase === C.PHASE.ENDED && !resultShown) { resultShown = true; clearInterval(tickTimer); showResult(); }
+    }, C.TICK_MS);
+  }
+
+  function updateHud() {
+    if (!snapshot) return;
+    const ph = $('hud-phase');
+    if (snapshot.phase === C.PHASE.PREP) { ph.textContent = `熄灯倒计时 ${Math.ceil(snapshot.prepRemaining)}s`; ph.classList.remove('danger'); }
+    else { const l = Math.max(0, snapshot.maxDuration - snapshot.matchTime); ph.textContent = `距天亮 ${String(Math.floor(l/60)).padStart(2,'0')}:${String(l%60).padStart(2,'0')}`; ph.classList.add('danger'); }
+    $('hud-alive').textContent = `存活 ${snapshot.students.filter((s) => s.alive).length}/${snapshot.students.length}`;
+    const h = snapshot.hunter;
+    $('hud-hunter-lv').textContent = `猛鬼 Lv.${h.level}`;
+    $('hud-hunter-hp-fill').style.width = `${Math.max(0, Math.min(100, (h.hp / h.maxHp) * 100))}%`;
+    $('hud-hunter-hp-text').textContent = `${h.hp}/${h.maxHp}`;
+
+    const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    const isH = h.id === 'me';
+    $('hud-student-actions').style.display = isH ? 'none' : 'flex';
+    $('hud-hunter-actions').style.display = isH ? 'flex' : 'none';
+    if (isH) {
+      $('hud-res-strip').innerHTML = `<div class="res-chip role-hunter">猎梦者 Lv.${h.level}</div><div class="res-chip">经验 ${h.xp}/${h.xpToNext}</div><div class="res-chip">淘汰 ${h.kills} 人</div>`;
+      $('btn-skill-rage').disabled = !h.active || h.rageCd > 0;
+      $('btn-skill-rage').textContent = h.rageCd > 0 ? `狂暴 (${Math.ceil(h.rageCd)}s)` : '狂暴 [Q]';
+      $('btn-skill-terror').disabled = !h.active || h.terrorCd > 0;
+      $('btn-skill-terror').textContent = h.terrorCd > 0 ? `震慑 (${Math.ceil(h.terrorCd)}s)` : '震慑禁塔 [E]';
+      $('joystick-zone').classList.toggle('visible', isTouch && h.active && h.alive);
+    } else {
+      const me = snapshot.students.find((s) => s.id === 'me');
+      const r = me?.inBed && me.roomId !== null ? snapshot.rooms[me.roomId] : null;
+      const rate = r && !r.doorBroken ? C.BED_LEVELS[r.bedLevel].income : 0;
+      const info = !me?.alive ? '你已被淘汰（观战中）' : !me.inBed ? '快点空宿舍床铺冲进去锁门！' : `${r.name} · 床Lv${r.bedLevel} · 门Lv${r.doorLevel} (${r.doorHp}/${r.doorMaxHp})`;
+      $('hud-res-strip').innerHTML = `<div class="res-chip gold">金币 ${me.gold} <small style="color:var(--text-dim);font-weight:400;">(+${rate}/s)</small></div><div class="res-chip energy">闪电 ${me.energy}</div><span style="font-size:12px;color:var(--text-dim);">${info}</span>`;
+      const ok = me.alive && r && !r.doorBroken;
+      $('btn-quick-bed').disabled = !ok; $('btn-quick-door').disabled = !ok;
+      $('btn-skill-repair').disabled = !ok || r.repairCd > 0;
+      $('btn-skill-repair').textContent = ok && r.repairCd > 0 ? `修门 (${Math.ceil(r.repairCd)}s)` : '紧急修门 [R]';
+      $('btn-skill-sos').disabled = !me.alive || me.sosCd > 0;
+      $('joystick-zone').classList.toggle('visible', isTouch && me.alive && !me.inBed);
+    }
+  }
+
+  const fmtCost = (g, e) => [g > 0 ? `${g} 金币` : '', e > 0 ? `${e} 闪电` : ''].filter(Boolean).join(' + ') || '免费';
+  function mkCard(name, cost, desc, en, fn, isE) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'build-item'; b.disabled = !en;
+    b.innerHTML = `<span class="build-item-name">${name}</span><span class="build-item-cost ${isE ? 'energy' : ''}">${cost}</span><span class="build-item-desc">${desc}</span>`;
+    b.addEventListener('click', fn); return b;
+  }
+
+  function renderPopover(tx, ty) {
+    const me = snapshot?.students.find((s) => s.id === 'me');
+    const r = me?.inBed && me.roomId !== null ? snapshot.rooms[me.roomId] : null;
+    const pop = $('build-popover'), ce = $('build-content');
+    if (!me?.alive || !r || r.doorBroken) { pop.classList.remove('open'); lastPopSig = null; return; }
+    const def = mapData.rooms[r.id], meEnt = engine.getStudentById('me');
+
+    if (tx === def.bedX && ty === def.bedY) {
+      const cur = C.BED_LEVELS[r.bedLevel], next = C.BED_LEVELS[r.bedLevel + 1];
+      $('build-title').textContent = `床铺 · Lv.${cur.level} ${cur.name}（+${cur.income}金币/秒）`;
+      const needD = next ? r.doorLevel < next.reqDoor : false;
+      const can = next ? me.gold >= next.goldCost && me.energy >= next.energyCost && !needD : false;
+      const sig = `bed:${r.bedLevel}:${r.doorLevel}:${can}`;
+      if (sig !== lastPopSig) {
+        lastPopSig = sig; ce.innerHTML = '';
+        if (!next) ce.innerHTML = '<div style="color:var(--gold-hi);font-size:12px;">已满级！</div>';
+        else ce.appendChild(mkCard(`升级 → Lv.${next.level} ${next.name}`, fmtCost(next.goldCost, next.energyCost), needD ? `需大门达到 Lv.${next.reqDoor}` : `产金提升至 +${next.income}/秒`, can, () => engine.tryUpgradeBed(meEnt)));
+      }
+      pop.classList.add('open'); return;
+    }
+    if (tx === def.doorX && ty === def.doorY) {
+      const cur = C.DOOR_LEVELS[r.doorLevel], next = C.DOOR_LEVELS[r.doorLevel + 1];
+      $('build-title').textContent = `大门 · Lv.${cur.level} ${cur.name}（${r.doorHp}/${r.doorMaxHp}）`;
+      const needB = next ? r.bedLevel < next.reqBed : false;
+      const can = next ? me.gold >= next.goldCost && me.energy >= next.energyCost && !needB : false;
+      const sig = `door:${r.doorLevel}:${r.bedLevel}:${can}`;
+      if (sig !== lastPopSig) {
+        lastPopSig = sig; ce.innerHTML = '';
+        if (!next) ce.innerHTML = '<div style="color:var(--gold-hi);font-size:12px;">已满级！</div>';
+        else ce.appendChild(mkCard(`升级 → Lv.${next.level} ${next.name}`, fmtCost(next.goldCost, next.energyCost), needB ? `需床铺达到 Lv.${next.reqBed}` : `血量提升至 ${next.maxHp} 并回满！`, can, () => engine.tryUpgradeDoor(meEnt)));
+      }
+      pop.classList.add('open'); return;
+    }
+    if (!def.buildableTiles.some((t) => t.x === tx && t.y === ty)) { pop.classList.remove('open'); lastPopSig = null; return; }
+    const ex = r.buildings.find((b) => b.x === tx && b.y === ty);
+    if (ex) {
+      const tbl = ex.type === 'turret' ? C.TURRET_LEVELS : ex.type === 'console' ? C.CONSOLE_LEVELS : null;
+      const next = tbl ? tbl[ex.level + 1] : null;
+      const can = next ? me.gold >= next.goldCost && me.energy >= next.energyCost : false;
+      $('build-title').textContent = ex.type === 'turret' ? `炮台 · Lv.${ex.level} ${C.TURRET_LEVELS[ex.level].name}` : ex.type === 'console' ? `游戏机 · Lv.${ex.level} ${C.CONSOLE_LEVELS[ex.level].name}` : C.TECH_BUILDINGS[ex.type].name;
+      const sig = `b:${tx},${ty}:${ex.type}:${ex.level}:${can}`;
+      if (sig !== lastPopSig) {
+        lastPopSig = sig; ce.innerHTML = '';
+        if (next) ce.appendChild(mkCard(`升级 → Lv.${next.level} ${next.name}`, fmtCost(next.goldCost, next.energyCost), ex.type === 'turret' ? `伤害 ${next.dmg} · 射程 ${next.range}` : `闪电 +${next.energyRate}/秒`, can, () => engine.tryUpgradeBuilding(meEnt, tx, ty)));
+        ce.appendChild(mkCard('拆除建筑', '返还 50% 资源', '腾出此格子', true, () => { engine.trySellBuilding(meEnt, tx, ty); selectedTile = null; lastPopSig = null; pop.classList.remove('open'); }));
+      }
+      pop.classList.add('open'); return;
+    }
+    $('build-title').textContent = `空地 (${tx}, ${ty}) · 选择建造`;
+    const t1 = C.TURRET_LEVELS[1], c1 = C.CONSOLE_LEVELS[1];
+    const canT = me.gold >= t1.goldCost, canC = me.gold >= c1.goldCost;
+    const techs = ['repair','atm','fridge','thorns','talisman'].map((k) => {
+      const sp = C.TECH_BUILDINGS[k], cnt = r.buildings.filter((b) => b.type === k).length;
+      return { k, sp, cnt, max: cnt >= sp.maxPerRoom, can: cnt < sp.maxPerRoom && me.gold >= sp.goldCost && me.energy >= sp.energyCost };
+    });
+    const sig = `e:${tx},${ty}:${canT}:${canC}:` + techs.map((x) => `${x.cnt}-${x.can}`).join(',');
+    if (sig !== lastPopSig) {
+      lastPopSig = sig; ce.innerHTML = '';
+      ce.appendChild(mkCard(t1.name, fmtCost(t1.goldCost, 0), `自动射击猎梦者（伤害 ${t1.dmg}）`, canT, () => engine.tryBuild(meEnt, tx, ty, 'turret')));
+      ce.appendChild(mkCard(c1.name, fmtCost(c1.goldCost, 0), `每秒产出 +${c1.energyRate} 闪电`, canC, () => engine.tryBuild(meEnt, tx, ty, 'console')));
+      for (const ts of techs) ce.appendChild(mkCard(`${ts.sp.name} (${ts.cnt}/${ts.sp.maxPerRoom})`, ts.max ? '已达上限' : fmtCost(ts.sp.goldCost, ts.sp.energyCost), ts.sp.desc, ts.can, () => engine.tryBuild(meEnt, tx, ty, ts.k), true));
+    }
+    pop.classList.add('open');
+  }
+
+  function showResult() {
+    const isH = snapshot.hunter.id === 'me';
+    const win = (isH && snapshot.winner === 'hunter') || (!isH && snapshot.winner === 'students');
+    $('result-title').textContent = snapshot.winner === 'students' ? '宿友胜利！' : '猎梦者胜利！';
+    $('result-title').className = `result-title ${win ? 'win' : 'lose'}`;
+    $('result-reason').textContent = snapshot.winReason;
+    const tb = $('result-tbody'); tb.innerHTML = '';
+    const h = snapshot.hunter;
+    tb.innerHTML += `<tr><td style="color:#ff8787;font-weight:700;">[鬼] ${h.name}</td><td>Lv.${h.level} · 淘汰${h.kills}人</td><td>-</td><td>-</td></tr>`;
+    for (const s of [...snapshot.students].sort((a, b) => b.stats.damageDealt - a.stats.damageDealt)) {
+      tb.innerHTML += `<tr><td style="${s.id==='me'?'color:var(--gold-hi);font-weight:700;':''}">${s.name}</td><td style="color:${s.alive?'var(--safe-hi)':'var(--danger-hi)'};">${s.alive?'存活':'淘汰'}</td><td>${Math.round(s.stats.damageDealt)}</td><td>${Math.round(s.stats.goldEarned)}</td></tr>`;
+    }
+    $('modal-result').classList.add('open');
+  }
+
+  // Events
+  $('btn-start-pve-normal').addEventListener('click', () => startMatch({ mode: C.MODE.PVE, difficulty: 'normal' }));
+  $('btn-start-pve-hard').addEventListener('click', () => startMatch({ mode: C.MODE.PVE, difficulty: 'hard' }));
+  $('btn-start-hunter').addEventListener('click', () => startMatch({ mode: C.MODE.PVP, difficulty: 'normal' }));
+  $('btn-rematch').addEventListener('click', () => startMatch(lastOpts));
+  const goHome = () => { if (tickTimer) clearInterval(tickTimer); engine = null; snapshot = null; $('modal-result').classList.remove('open'); $('screen-game').classList.remove('active'); $('screen-home').classList.add('active'); };
+  $('btn-result-home').addEventListener('click', goHome);
+  $('btn-exit-game').addEventListener('click', goHome);
+  $('btn-close-build').addEventListener('click', () => { selectedTile = null; lastPopSig = null; $('build-popover').classList.remove('open'); });
+  $('btn-toggle-zoom').addEventListener('click', () => { cam.follow = !cam.follow; $('btn-toggle-zoom').textContent = cam.follow ? '视角:跟随' : '视角:全局'; });
+  $('btn-toggle-mute').addEventListener('click', () => { AUDIO.muted = !AUDIO.muted; $('btn-toggle-mute').textContent = AUDIO.muted ? '音效:关' : '音效:开'; });
+  $('btn-quick-bed').addEventListener('click', () => { const me = snapshot?.students.find((s)=>s.id==='me'); if (me?.inBed) { const d = mapData.rooms[me.roomId]; selectedTile = { tx: d.bedX, ty: d.bedY }; lastPopSig = null; renderPopover(d.bedX, d.bedY); } });
+  $('btn-quick-door').addEventListener('click', () => { const me = snapshot?.students.find((s)=>s.id==='me'); if (me?.inBed) { const d = mapData.rooms[me.roomId]; selectedTile = { tx: d.doorX, ty: d.doorY }; lastPopSig = null; renderPopover(d.doorX, d.doorY); } });
+  $('btn-skill-repair').addEventListener('click', () => engine?.triggerEmergencyRepair(engine.getStudentById('me')));
+  $('btn-skill-sos').addEventListener('click', () => engine?.triggerSosPing(engine.getStudentById('me')));
+  $('btn-skill-rage').addEventListener('click', () => engine?.triggerHunterRage());
+  $('btn-skill-terror').addEventListener('click', () => engine?.triggerHunterTerror());
+
+  canvas.addEventListener('pointermove', (e) => { if (snapshot) hoverTile = screenToTile(e.clientX, e.clientY); });
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!engine || !snapshot || snapshot.phase === C.PHASE.ENDED) return;
+    const hit = screenToTile(e.clientX, e.clientY);
+    if (hit.tx < 0 || hit.tx >= C.MAP_COLS || hit.ty < 0 || hit.ty >= C.MAP_ROWS) return;
+    if (snapshot.hunter.id === 'me') { engine.setMoveTarget(hit.wx, hit.wy); return; }
+    const me = snapshot.students.find((s) => s.id === 'me');
+    if (!me?.alive) return;
+    if (!me.inBed) {
+      const rid = mapData.roomMap[hit.ty][hit.tx];
+      if (rid >= 0 && mapData.grid[hit.ty][hit.tx] === C.TILE.BED) engine.claimRoomBed(engine.getStudentById('me'), rid);
+      engine.setMoveTarget(hit.wx, hit.wy);
+      return;
+    }
+    const d = mapData.rooms[me.roomId];
+    if ((hit.tx >= d.x1 && hit.tx <= d.x2 && hit.ty >= d.y1 && hit.ty <= d.y2) || (hit.tx === d.doorX && hit.ty === d.doorY)) {
+      selectedTile = { tx: hit.tx, ty: hit.ty }; lastPopSig = null; renderPopover(hit.tx, hit.ty);
+    } else { selectedTile = null; lastPopSig = null; $('build-popover').classList.remove('open'); }
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT') return;
+    const k = e.key.toLowerCase();
+    if (['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)) { keys.add(k); e.preventDefault(); }
+    else if (k === 'escape') { selectedTile = null; lastPopSig = null; $('build-popover').classList.remove('open'); }
+    else if (k === 'r') engine?.triggerEmergencyRepair(engine.getStudentById('me'));
+    else if (k === 'f') engine?.triggerSosPing(engine.getStudentById('me'));
+    else if (k === 'q' && snapshot?.hunter.id === 'me') engine?.triggerHunterRage();
+    else if (k === 'e' && snapshot?.hunter.id === 'me') engine?.triggerHunterTerror();
+  });
+  window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+  window.addEventListener('blur', () => keys.clear());
+  window.addEventListener('resize', resizeCanvas);
+
+  // Touch joystick
+  const jz = $('joystick-zone'), jk = $('joystick-knob'); let jpid = null;
+  const updJoy = (cx, cy) => {
+    const r = jz.getBoundingClientRect(), ox = r.left + r.width / 2, oy = r.top + r.height / 2, mr = r.width * 0.36;
+    let dx = cx - ox, dy = cy - oy, d = Math.hypot(dx, dy);
+    if (d > mr) { dx = (dx / d) * mr; dy = (dy / d) * mr; }
+    jk.style.transform = `translate(${dx}px,${dy}px)`;
+    joyVec = d > 6 ? { dx: dx / mr, dy: dy / mr } : { dx: 0, dy: 0 };
+  };
+  jz.addEventListener('pointerdown', (e) => { jpid = e.pointerId; jz.setPointerCapture(e.pointerId); updJoy(e.clientX, e.clientY); });
+  jz.addEventListener('pointermove', (e) => { if (e.pointerId === jpid) updJoy(e.clientX, e.clientY); });
+  const rstJoy = () => { jpid = null; joyVec = { dx: 0, dy: 0 }; jk.style.transform = 'translate(0,0)'; };
+  jz.addEventListener('pointerup', rstJoy); jz.addEventListener('pointercancel', rstJoy);
+
+  let lastF = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastF) / 1000); lastF = now;
+    renderHeroShowcase(now / 1000);
+    if (engine && snapshot?.phase !== C.PHASE.ENDED) {
+      let dx = 0, dy = 0;
+      if (keys.has('a') || keys.has('arrowleft')) dx -= 1;
+      if (keys.has('d') || keys.has('arrowright')) dx += 1;
+      if (keys.has('w') || keys.has('arrowup')) dy -= 1;
+      if (keys.has('s') || keys.has('arrowdown')) dy += 1;
+      if (dx === 0 && dy === 0) { dx = joyVec.dx; dy = joyVec.dy; }
+      engine.setPlayerInput(dx, dy);
+      renderFrame(snapshot, dt, now / 1000);
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
