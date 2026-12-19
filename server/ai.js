@@ -39,13 +39,20 @@ function updateStudentAI(engine, student, dt) {
     if (!targetRoom || (targetRoom.ownerId && targetRoom.ownerId !== student.id)) {
       const freeRooms = engine.rooms.filter((r) => !r.ownerId && !r.doorBroken);
       if (freeRooms.length === 0) return;
-      // Pick closest free room with slight randomness
-      freeRooms.sort((a, b) => {
+      const targetedIds = new Set(
+        engine.students
+          .filter((s) => s.id !== student.id && s.alive && !s.inBed && s.aiTargetRoomId !== null)
+          .map((s) => s.aiTargetRoomId)
+      );
+      const uncontested = freeRooms.filter((r) => !targetedIds.has(r.id));
+      const pool = uncontested.length > 0 ? uncontested : freeRooms;
+      // Pick closest available room from pool
+      pool.sort((a, b) => {
         const da = dist(student.x, student.y, a.def.bedX + 0.5, a.def.bedY + 0.5);
         const db = dist(student.x, student.y, b.def.bedX + 0.5, b.def.bedY + 0.5);
         return da - db;
       });
-      targetRoom = freeRooms[Math.min(Math.floor(Math.random() * 2), freeRooms.length - 1)];
+      targetRoom = pool[0];
       student.aiTargetRoomId = targetRoom.id;
       student.aiPath = null;
     }

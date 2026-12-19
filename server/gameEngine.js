@@ -253,6 +253,9 @@ class GameEngine {
         this.prepRemaining = 0;
         this.phase = C.PHASE.PLAYING;
         this.hunter.active = true;
+        // Grace cooldowns so Hunter doesn't instantly Rage+EMP right out of spawn
+        this.hunter.rageCooldownUntil = this.now + 12;
+        this.hunter.terrorCooldownUntil = this.now + 20;
         this.pushEvent({ type: 'lights_out' });
         this.pushEvent({ type: 'toast', text: '熄灯了！猎梦者已进入走廊！' });
       }
@@ -406,12 +409,12 @@ class GameEngine {
       }
       this.hunter.healingNow = onAltar && this.hunter.hp < this.hunter.maxHp;
       if (this.hunter.healingNow) {
-        this.hunter.hp = Math.min(this.hunter.maxHp, this.hunter.hp + this.hunter.maxHp * 0.11 * dt);
+        this.hunter.hp = Math.min(this.hunter.maxHp, this.hunter.hp + this.hunter.maxHp * 0.08 * dt);
       }
 
       // Passive gentle XP drip in PvP/PvE so Hunter never stalls completely
       if (this.phase === C.PHASE.PLAYING) {
-        this._grantHunterXp(2.5 * dt);
+        this._grantHunterXp(0.9 * dt);
       }
     }
 
@@ -593,15 +596,20 @@ class GameEngine {
     student.inputDy = 0;
     student.moveTarget = null;
 
-    // Eject any other non-owner students who wandered into this room before lock
+    // Eject any other non-owner students inside this room OR standing in its doorway before lock
     for (const other of this.students) {
       if (!other.alive || other.id === student.id || other.inBed) continue;
-      if (
+      const inInterior =
         other.x >= room.def.x1 - 0.1 &&
         other.x <= room.def.x2 + 1.1 &&
         other.y >= room.def.y1 - 0.1 &&
-        other.y <= room.def.y2 + 1.1
-      ) {
+        other.y <= room.def.y2 + 1.1;
+      const inDoorway =
+        other.x >= room.def.doorX - 0.1 &&
+        other.x <= room.def.doorX + 1.1 &&
+        other.y >= room.def.doorY - 0.1 &&
+        other.y <= room.def.doorY + 1.1;
+      if (inInterior || inDoorway) {
         other.x = room.def.outsideX + 0.5;
         other.y = room.def.outsideY + 0.5;
         other.aiTargetRoomId = null;
@@ -845,7 +853,7 @@ class GameEngine {
     h.atkCooldown = 1 / atkRate;
     h.lastSwipeTime = this.now;
 
-    const dmg = Math.round(lvlSpec.dmg * (this.difficulty === 'hard' && this.mode === C.MODE.PVE ? 1.15 : 1));
+    const dmg = Math.round(lvlSpec.dmg * (this.difficulty === 'hard' && this.mode === C.MODE.PVE ? 1.18 : 1));
     room.doorHp = Math.max(0, room.doorHp - dmg);
     room.lastHitTime = this.now;
 
@@ -857,7 +865,7 @@ class GameEngine {
       room.consecHunterHits = 1;
     }
     const diminish = room.consecHunterHits > 14 ? Math.max(0.45, 1 - (room.consecHunterHits - 14) * 0.04) : 1;
-    this._grantHunterXp((14 + room.doorLevel * 3) * diminish);
+    this._grantHunterXp((13 + room.doorLevel * 2) * diminish);
 
     this.pushEvent({
       type: 'hit_door',
@@ -895,7 +903,7 @@ class GameEngine {
     if (room.doorHp <= 0) {
       room.doorBroken = true;
       room.doorLocked = false;
-      this._grantHunterXp(75);
+      this._grantHunterXp(35);
       this.pushEvent({
         type: 'door_break',
         roomId: room.id,
@@ -918,9 +926,9 @@ class GameEngine {
 
     student.alive = false;
     h.kills++;
-    // Heal burst & big XP on elimination
-    h.hp = Math.min(h.maxHp, h.hp + h.maxHp * 0.25);
-    this._grantHunterXp(135);
+    // Modest heal & XP on elimination so a single kill doesn't auto-win the lobby
+    h.hp = Math.min(h.maxHp, h.hp + h.maxHp * 0.12);
+    this._grantHunterXp(55);
 
     if (student.roomId !== null) {
       const r = this.rooms[student.roomId];
@@ -986,8 +994,8 @@ class GameEngine {
       const spec = C.HUNTER_LEVELS[h.level];
       const oldMax = h.maxHp;
       h.maxHp = Math.round(spec.maxHp * h.hpMult);
-      // Scale current HP proportionally + bonus heal on level up
-      h.hp = Math.min(h.maxHp, Math.round((h.hp / oldMax) * h.maxHp + h.maxHp * 0.15));
+      // Scale HP proportionally with small bonus heal so chip damage still matters
+      h.hp = Math.min(h.maxHp, Math.round((h.hp / oldMax) * h.maxHp + h.maxHp * 0.05));
       h.xpToNext = spec.xpToNext;
       this.pushEvent({
         type: 'level_up',

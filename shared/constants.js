@@ -60,37 +60,37 @@
   // Door upgrade table
   const DOOR_LEVELS = [
     null,
-    { level: 1, name: '破旧木门', goldCost: 0, energyCost: 0, maxHp: 120, reqBed: 1 },
-    { level: 2, name: '加固木门', goldCost: 18, energyCost: 0, maxHp: 260, reqBed: 1 },
-    { level: 3, name: '铁皮门', goldCost: 45, energyCost: 0, maxHp: 560, reqBed: 2 },
-    { level: 4, name: '防盗钢门', goldCost: 110, energyCost: 0, maxHp: 1200, reqBed: 3 },
-    { level: 5, name: '重装钢门', goldCost: 240, energyCost: 0, maxHp: 2500, reqBed: 4 },
-    { level: 6, name: '合金闸门', goldCost: 520, energyCost: 16, maxHp: 5200, reqBed: 5 },
-    { level: 7, name: '秘银金库门', goldCost: 1050, energyCost: 64, maxHp: 10800, reqBed: 6 },
-    { level: 8, name: '符文护盾门', goldCost: 2200, energyCost: 192, maxHp: 22000, reqBed: 7 },
+    { level: 1, name: '破旧木门', goldCost: 0, energyCost: 0, maxHp: 160, reqBed: 1 },
+    { level: 2, name: '加固木门', goldCost: 18, energyCost: 0, maxHp: 340, reqBed: 1 },
+    { level: 3, name: '铁皮门', goldCost: 45, energyCost: 0, maxHp: 700, reqBed: 2 },
+    { level: 4, name: '防盗钢门', goldCost: 110, energyCost: 0, maxHp: 1450, reqBed: 3 },
+    { level: 5, name: '重装钢门', goldCost: 240, energyCost: 0, maxHp: 2900, reqBed: 4 },
+    { level: 6, name: '合金闸门', goldCost: 520, energyCost: 16, maxHp: 5800, reqBed: 5 },
+    { level: 7, name: '秘银金库门', goldCost: 1050, energyCost: 64, maxHp: 11600, reqBed: 6 },
+    { level: 8, name: '符文护盾门', goldCost: 2200, energyCost: 192, maxHp: 23000, reqBed: 7 },
     { level: 9, name: '圣光壁垒门', goldCost: 4600, energyCost: 480, maxHp: 46000, reqBed: 8 },
   ];
 
   // Turret upgrade table
   const TURRET_LEVELS = [
     null,
-    { level: 1, name: '土制弹弓炮', goldCost: 12, energyCost: 0, dmg: 10, range: 4.6, fireRate: 1.0, projColor: '#ffd166' },
-    { level: 2, name: '双管火药炮', goldCost: 28, energyCost: 0, dmg: 22, range: 5.0, fireRate: 1.15, projColor: '#ffb347' },
-    { level: 3, name: '重型连发炮', goldCost: 68, energyCost: 0, dmg: 46, range: 5.4, fireRate: 1.3, projColor: '#ff8a47' },
-    { level: 4, name: '钢芯穿甲炮', goldCost: 160, energyCost: 0, dmg: 96, range: 5.8, fireRate: 1.45, projColor: '#7ef2e2' },
-    { level: 5, name: '电磁脉冲炮', goldCost: 340, energyCost: 24, dmg: 200, range: 6.2, fireRate: 1.6, projColor: '#38d9c0' },
-    { level: 6, name: '等离子光炮', goldCost: 760, energyCost: 80, dmg: 420, range: 6.8, fireRate: 1.75, projColor: '#69c0ff' },
-    { level: 7, name: '圣焰审判塔', goldCost: 1600, energyCost: 220, dmg: 900, range: 7.4, fireRate: 1.9, projColor: '#ffe58f' },
+    { level: 1, name: '土制弹弓炮', goldCost: 12, energyCost: 0, dmg: 12, range: 4.8, fireRate: 1.0, projColor: '#ffd166' },
+    { level: 2, name: '双管火药炮', goldCost: 28, energyCost: 0, dmg: 26, range: 5.2, fireRate: 1.15, projColor: '#ffb347' },
+    { level: 3, name: '重型连发炮', goldCost: 68, energyCost: 0, dmg: 54, range: 5.6, fireRate: 1.3, projColor: '#ff8a47' },
+    { level: 4, name: '钢芯穿甲炮', goldCost: 160, energyCost: 0, dmg: 110, range: 6.0, fireRate: 1.45, projColor: '#7ef2e2' },
+    { level: 5, name: '电磁脉冲炮', goldCost: 340, energyCost: 24, dmg: 225, range: 6.4, fireRate: 1.6, projColor: '#38d9c0' },
+    { level: 6, name: '等离子光炮', goldCost: 760, energyCost: 80, dmg: 460, range: 7.0, fireRate: 1.75, projColor: '#69c0ff' },
+    { level: 7, name: '圣焰审判塔', goldCost: 1600, energyCost: 220, dmg: 960, range: 7.6, fireRate: 1.9, projColor: '#ffe58f' },
   ];
 
   // Console (Game Machine) upgrade table -> generates Lightning/Energy per second
   const CONSOLE_LEVELS = [
     null,
-    { level: 1, name: '红白机', goldCost: 180, energyCost: 0, energyRate: 2 },
-    { level: 2, name: '街机框体', goldCost: 380, energyCost: 0, energyRate: 5 },
-    { level: 3, name: 'CRT主机', goldCost: 720, energyCost: 16, energyRate: 12 },
-    { level: 4, name: '黑客终端', goldCost: 1400, energyCost: 48, energyRate: 28 },
-    { level: 5, name: '量子反应炉', goldCost: 2800, energyCost: 128, energyRate: 64 },
+    { level: 1, name: '红白机', goldCost: 150, energyCost: 0, energyRate: 2 },
+    { level: 2, name: '街机框体', goldCost: 360, energyCost: 0, energyRate: 5 },
+    { level: 3, name: 'CRT主机', goldCost: 700, energyCost: 16, energyRate: 12 },
+    { level: 4, name: '黑客终端', goldCost: 1350, energyCost: 48, energyRate: 28 },
+    { level: 5, name: '量子反应炉', goldCost: 2700, energyCost: 128, energyRate: 64 },
   ];
 
   // Special Tech Buildings (single tier or limited per room)
@@ -143,42 +143,42 @@
     },
   };
 
-  // Hunter progression levels (levels up via XP from hitting doors / eliminating students)
+  // Hunter progression levels (simulation-verified curve: fair Normal & tense Hard)
   const HUNTER_LEVELS = [
     null,
-    { level: 1, maxHp: 520, dmg: 16, atkRate: 0.95, speed: 3.6, xpToNext: 120 },
-    { level: 2, maxHp: 950, dmg: 30, atkRate: 1.0, speed: 3.75, xpToNext: 220 },
-    { level: 3, maxHp: 1750, dmg: 56, atkRate: 1.05, speed: 3.9, xpToNext: 380 },
-    { level: 4, maxHp: 3200, dmg: 105, atkRate: 1.1, speed: 4.05, xpToNext: 620 },
-    { level: 5, maxHp: 5800, dmg: 195, atkRate: 1.15, speed: 4.2, xpToNext: 980 },
-    { level: 6, maxHp: 10500, dmg: 360, atkRate: 1.2, speed: 4.35, xpToNext: 1500 },
-    { level: 7, maxHp: 19000, dmg: 660, atkRate: 1.25, speed: 4.5, xpToNext: 2200 },
-    { level: 8, maxHp: 34000, dmg: 1200, atkRate: 1.3, speed: 4.65, xpToNext: 3200 },
-    { level: 9, maxHp: 60000, dmg: 2200, atkRate: 1.35, speed: 4.8, xpToNext: 4800 },
-    { level: 10, maxHp: 105000, dmg: 4000, atkRate: 1.4, speed: 5.0, xpToNext: 999999 },
+    { level: 1, maxHp: 540, dmg: 17, atkRate: 0.86, speed: 3.5, xpToNext: 150 },
+    { level: 2, maxHp: 945, dmg: 31, atkRate: 0.91, speed: 3.64, xpToNext: 230 },
+    { level: 3, maxHp: 1650, dmg: 56, atkRate: 0.96, speed: 3.78, xpToNext: 350 },
+    { level: 4, maxHp: 2890, dmg: 102, atkRate: 1.01, speed: 3.92, xpToNext: 530 },
+    { level: 5, maxHp: 5060, dmg: 186, atkRate: 1.06, speed: 4.06, xpToNext: 800 },
+    { level: 6, maxHp: 8850, dmg: 340, atkRate: 1.11, speed: 4.2, xpToNext: 1220 },
+    { level: 7, maxHp: 15500, dmg: 615, atkRate: 1.16, speed: 4.34, xpToNext: 1850 },
+    { level: 8, maxHp: 27100, dmg: 1120, atkRate: 1.21, speed: 4.48, xpToNext: 2820 },
+    { level: 9, maxHp: 47400, dmg: 2040, atkRate: 1.26, speed: 4.62, xpToNext: 4280 },
+    { level: 10, maxHp: 83000, dmg: 3710, atkRate: 1.31, speed: 4.76, xpToNext: 999999 },
   ];
 
   // Skills & cooldowns
   const SKILLS = {
     EMERGENCY_REPAIR: {
-      cooldown: 35,
+      cooldown: 30,
       duration: 3.5,
-      healPct: 0.38,
+      healPct: 0.42,
     },
     SOS_PING: {
       cooldown: 8,
       duration: 4.0,
     },
     HUNTER_RAGE: {
-      cooldown: 22,
-      duration: 5.0,
-      atkSpeedMult: 1.85,
-      moveSpeedMult: 1.32,
+      cooldown: 30,
+      duration: 4.0,
+      atkSpeedMult: 1.55,
+      moveSpeedMult: 1.25,
     },
     HUNTER_TERROR: {
-      cooldown: 28,
-      duration: 4.0,
-      radius: 6.5,
+      cooldown: 36,
+      duration: 2.8,
+      radius: 5.5,
     },
   };
 
